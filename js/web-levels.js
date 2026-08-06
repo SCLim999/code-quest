@@ -26,6 +26,7 @@ const WEB_LEVELS = [
       zh: 'HTML 用标签描述页面结构。<h1> 是最大的标题,<p> 是一段普通文字。标签要成对出现:<h1>...</h1>。',
       en: 'HTML uses tags to describe page structure. <h1> is the biggest heading, <p> is a plain paragraph. Tags come in pairs: <h1>...</h1>.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w1"><div class="demo-tag">&lt;h1&gt;</div><div class="demo-tag">&lt;p&gt;</div></div></div>',
     hint: {
       zh: '写 <h1>你的名字</h1>,再写一个 <p>介绍你自己</p>。',
       en: 'Write <h1>Your name</h1>, then <p>a short introduction</p>.',
@@ -54,6 +55,7 @@ const WEB_LEVELS = [
       zh: '标签可以带「属性」提供额外信息:<a href="...">链接去哪</a>,<img src="..." alt="...">图片是什么、图片说明文字。alt 很重要——图片加载不出来,或者盲人用屏幕阅读器时,靠它才知道图片内容。',
       en: 'Tags can carry "attributes" with extra info: <a href="...">where the link goes</a>, <img src="..." alt="...">what the image is. alt matters a lot — it’s what screen readers announce, and what shows if the image fails to load.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w2"><span class="demo-tag">&lt;img</span><span class="demo-attr">&nbsp;src="..."</span><span class="demo-attr">&nbsp;alt="..."</span><span class="demo-tag">&gt;</span></div></div>',
     hint: {
       zh: '<a href="https://example.com">链接文字</a>\n<img src="https://picsum.photos/200" alt="一张随机图片">',
       en: '<a href="https://example.com">link text</a>\n<img src="https://picsum.photos/200" alt="a random photo">',
@@ -83,6 +85,7 @@ const WEB_LEVELS = [
       zh: '<header>/<footer>/<nav>/<main> 这些「语义化标签」告诉浏览器和搜索引擎「这块内容是什么角色」,比全用 <div> 更清楚。<ul>(无序列表)或 <ol>(有序列表)里面用 <li> 表示每一项。',
       en: '"Semantic tags" like <header>/<footer>/<nav>/<main> tell browsers and search engines what role a block of content plays — clearer than using <div> for everything. <ul> (unordered) or <ol> (ordered) lists use <li> for each item.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w3"><div class="demo-region">header</div><div class="demo-region">main</div><div class="demo-region">footer</div></div></div>',
     hint: {
       zh: '<header><h1>我的网站</h1></header>\n<ul>\n  <li>项目一</li>\n  <li>项目二</li>\n  <li>项目三</li>\n</ul>\n<footer>版权信息</footer>',
       en: '<header><h1>My Site</h1></header>\n<ul>\n  <li>Item one</li>\n  <li>Item two</li>\n  <li>Item three</li>\n</ul>\n<footer>Copyright info</footer>',
@@ -114,6 +117,7 @@ const WEB_LEVELS = [
       zh: 'CSS 用选择器找到元素再设置样式:#title 选中 id="title" 的元素,.lead 选中 class="lead" 的元素。花括号里写「属性: 值;」,例如 color: blue;。',
       en: 'CSS uses selectors to find elements and style them: #title matches the element with id="title", .lead matches class="lead". Inside the braces write "property: value;", e.g. color: blue;.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w4"><div class="demo-swatch"></div><div class="demo-text">Aa</div></div></div>',
     hint: {
       zh: '#title { color: darkgreen; }\n.lead { font-size: 20px; }\n#cta { background-color: orange; }',
       en: '#title { color: darkgreen; }\n.lead { font-size: 20px; }\n#cta { background-color: orange; }',
@@ -147,6 +151,7 @@ const WEB_LEVELS = [
       zh: 'display: flex 让一个容器变成「弹性容器」,里面的子元素会自动排成一行。justify-content: space-between 让子元素之间的间隔平均分配,两端贴边。',
       en: 'display: flex turns a container into a "flex container" — its children line up in a row automatically. justify-content: space-between spreads them out evenly, flush against both ends.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w5"><div class="demo-box">1</div><div class="demo-box">2</div><div class="demo-box">3</div></div></div>',
     hint: {
       zh: '.navbar {\n  display: flex;\n  justify-content: space-between;\n}',
       en: '.navbar {\n  display: flex;\n  justify-content: space-between;\n}',
@@ -174,6 +179,7 @@ const WEB_LEVELS = [
       zh: 'display: grid 把容器变成网格,grid-template-columns 定义有几列、每列多宽。repeat(3, 1fr) 表示「3 列,每列平均分宽度」。',
       en: 'display: grid turns a container into a grid, and grid-template-columns defines how many columns and how wide each is. repeat(3, 1fr) means "3 equal-width columns".',
     },
+    demo: '<div class="concept-demo"><div class="demo-w6"><div class="demo-box">1</div><div class="demo-box">2</div><div class="demo-box">3</div><div class="demo-box">4</div><div class="demo-box">5</div><div class="demo-box">6</div></div></div>',
     hint: {
       zh: '.gallery {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n}',
       en: '.gallery {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n}',
@@ -211,6 +217,7 @@ const WEB_LEVELS = [
       zh: '@media (max-width: 600px) { ... } 里面的样式只在屏幕宽度不超过 600px 时生效——这就是响应式设计的基本写法。flex-direction: column 能让 flex 容器里的子元素改成竖向排列。',
       en: '@media (max-width: 600px) { ... } styles only apply when the screen is 600px wide or narrower — the basic building block of responsive design. flex-direction: column switches a flex container’s children to a vertical stack.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w7-frame"><div class="demo-w7-inner"><div class="demo-box">A</div><div class="demo-box">B</div><div class="demo-box">C</div></div></div></div>',
     hint: {
       zh: '@media (max-width: 600px) {\n  .navbar {\n    flex-direction: column;\n  }\n}',
       en: '@media (max-width: 600px) {\n  .navbar {\n    flex-direction: column;\n  }\n}',
@@ -245,6 +252,7 @@ const WEB_LEVELS = [
       zh: 'addEventListener("click", fn) 给元素注册一个「点击时执行」的函数。classList.toggle("hidden") 可以在「有/没有」这个 class 之间切换,配合 CSS 的 .hidden { display: none; } 就能做出显示/隐藏的效果。',
       en: 'addEventListener("click", fn) registers a function to run "on click". classList.toggle("hidden") flips a class on/off — paired with CSS’s .hidden { display: none; }, that’s a show/hide toggle.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w8"><div class="demo-cursor">👆</div><div class="demo-btn">Click</div><div class="demo-msg">🎉</div></div></div>',
     hint: {
       zh: 'const btn = document.getElementById("toggle-btn");\nconst msg = document.getElementById("msg");\nbtn.addEventListener("click", () => {\n  msg.classList.toggle("hidden");\n});',
       en: 'const btn = document.getElementById("toggle-btn");\nconst msg = document.getElementById("msg");\nbtn.addEventListener("click", () => {\n  msg.classList.toggle("hidden");\n});',
@@ -278,6 +286,7 @@ const WEB_LEVELS = [
       zh: '典型的表单验证逻辑:监听按钮的 click 事件,读取 input.value,用 if 判断是否为空,再把结果写进另一个元素的 textContent。',
       en: 'Classic form-validation logic: listen for the button’s click event, read input.value, use an if to check whether it’s empty, then write the result into another element’s textContent.',
     },
+    demo: '<div class="concept-demo"><div class="demo-w9"><div class="demo-input"></div><div class="demo-btn">Submit</div><div class="demo-feedback"><span class="demo-fb-bad">❌</span><span class="demo-fb-good">✅</span></div></div></div>',
     hint: {
       zh: 'const input = document.getElementById("email");\nconst btn = document.getElementById("submit-btn");\nconst feedback = document.getElementById("feedback");\nbtn.addEventListener("click", () => {\n  if (input.value.trim() === "") {\n    feedback.textContent = "请输入邮箱!";\n  } else {\n    feedback.textContent = "提交成功,谢谢!";\n  }\n});',
       en: 'const input = document.getElementById("email");\nconst btn = document.getElementById("submit-btn");\nconst feedback = document.getElementById("feedback");\nbtn.addEventListener("click", () => {\n  if (input.value.trim() === "") {\n    feedback.textContent = "Please enter an email!";\n  } else {\n    feedback.textContent = "Submitted, thank you!";\n  }\n});',

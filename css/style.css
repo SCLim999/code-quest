@@ -356,6 +356,124 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 .check-item.pass { background: #e3f5e1; color: #1b5e20; }
 .check-item.fail { background: #fdecea; color: #7f1d13; }
 .check-item .mark { flex: 0 0 auto; }
+.check-item { animation: cq-pop-in .25s ease; }
+@keyframes cq-pop-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- Concept demo animations (Web World track) ---------- */
+.concept-demo-wrap { margin-top: 10px; }
+.concept-demo {
+  position: relative;
+  background: #eef3e6;
+  border: 1px dashed #a9c68a;
+  border-radius: 8px;
+  padding: 16px;
+  overflow: hidden;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.demo-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: .78rem;
+  flex: 0 0 auto;
+}
+.demo-tag {
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: #fff;
+  font-family: 'Consolas', 'Menlo', monospace;
+  font-weight: 700;
+  opacity: 0;
+}
+
+/* w1: tags fade/slide in one after another */
+.demo-w1 { display: flex; flex-direction: column; gap: 8px; }
+.demo-w1 .demo-tag { transform: translateX(-24px); animation: cq-tag-in 3s ease-in-out infinite; }
+.demo-w1 .demo-tag:nth-child(1) { background: #ff8c42; font-size: 1.05rem; animation-delay: 0s; }
+.demo-w1 .demo-tag:nth-child(2) { background: #3a7bd5; font-size: .85rem; animation-delay: .5s; }
+@keyframes cq-tag-in {
+  0%, 100% { opacity: 0; transform: translateX(-24px); }
+  15%, 85% { opacity: 1; transform: translateX(0); }
+}
+
+/* w2: attribute pills flash to draw attention in sequence */
+.demo-w2 .demo-tag { font-size: .95rem; background: #3a7bd5; opacity: 1; }
+.demo-w2 .demo-attr { border-radius: 4px; padding: 1px 4px; animation: cq-attr-flash 3s ease-in-out infinite; }
+.demo-w2 .demo-attr:nth-child(1) { animation-delay: 0s; }
+.demo-w2 .demo-attr:nth-child(2) { animation-delay: .8s; }
+@keyframes cq-attr-flash {
+  0%, 15%, 100% { background: transparent; }
+  5%, 10% { background: #ffe58a; color: #6a4a00; }
+}
+
+/* w3: page regions highlight one after another */
+.demo-w3 { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 220px; }
+.demo-region {
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 2px solid #b9cf9e;
+  font-size: .75rem;
+  color: #4a4a4a;
+  text-align: center;
+  animation: cq-region-glow 3.6s ease-in-out infinite;
+}
+.demo-region:nth-child(1) { animation-delay: 0s; }
+.demo-region:nth-child(2) { animation-delay: .5s; height: 30px; }
+.demo-region:nth-child(3) { animation-delay: 1s; }
+@keyframes cq-region-glow {
+  0%, 20%, 100% { border-color: #b9cf9e; background: transparent; }
+  5%, 12% { border-color: var(--accent); background: #fff3e6; }
+}
+
+/* w4: selected element's color/size flips to show a rule taking effect */
+.demo-w4 { display: flex; gap: 18px; align-items: center; }
+.demo-w4 .demo-swatch { width: 30px; height: 30px; border-radius: 6px; animation: cq-color-cycle 2.4s ease-in-out infinite; }
+.demo-w4 .demo-text { font-weight: 700; animation: cq-size-cycle 2.4s ease-in-out infinite; }
+@keyframes cq-color-cycle { 0%, 40% { background: #ccc; } 60%, 100% { background: var(--accent); } }
+@keyframes cq-size-cycle { 0%, 40% { font-size: .85rem; color: #888; } 60%, 100% { font-size: 1.25rem; color: #2e7d32; } }
+
+/* w5: boxes bunched together, then spread out with justify-content */
+.demo-w5 { display: flex; width: 100%; max-width: 220px; animation: cq-flex-spread 3s ease-in-out infinite; }
+@keyframes cq-flex-spread { 0%, 25% { justify-content: flex-start; gap: 4px; } 55%, 100% { justify-content: space-between; gap: 4px; } }
+
+/* w6: boxes stacked, then arranged into a 3-column grid */
+.demo-w6 { display: grid; gap: 6px; width: 100%; max-width: 160px; animation: cq-grid-cycle 3s ease-in-out infinite; }
+@keyframes cq-grid-cycle { 0%, 25% { grid-template-columns: 1fr; } 55%, 100% { grid-template-columns: repeat(3, 1fr); } }
+
+/* w7: a "screen" narrows and its content switches from a row to a column */
+.demo-w7-frame { border: 2px dashed #8a8a8a; border-radius: 6px; padding: 6px; animation: cq-width-shrink 4s ease-in-out infinite; }
+@keyframes cq-width-shrink { 0%, 20% { width: 190px; } 55%, 100% { width: 80px; } }
+.demo-w7-inner { display: flex; gap: 4px; animation: cq-dir-switch 4s ease-in-out infinite; }
+@keyframes cq-dir-switch { 0%, 20% { flex-direction: row; } 55%, 100% { flex-direction: column; } }
+
+/* w8: a cursor "clicks" a button and a hidden message reveals itself */
+.demo-w8 { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; max-width: 200px; }
+.demo-w8 .demo-btn { padding: 6px 14px; border-radius: 6px; background: var(--info); color: #fff; font-size: .8rem; font-weight: 700; }
+.demo-w8 .demo-cursor { position: absolute; left: 6px; top: -6px; font-size: 1.3rem; animation: cq-cursor-click 2.6s ease-in-out infinite; }
+.demo-w8 .demo-msg { opacity: 0; font-size: 1.3rem; animation: cq-msg-reveal 2.6s ease-in-out infinite; }
+@keyframes cq-cursor-click { 0%, 30% { transform: translateY(0); } 45%, 60% { transform: translateY(14px); } 75%, 100% { transform: translateY(0); } }
+@keyframes cq-msg-reveal { 0%, 55% { opacity: 0; } 65%, 100% { opacity: 1; } }
+
+/* w9: submit with empty input shows an error, then with content shows success */
+.demo-w9 { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 220px; }
+.demo-w9 .demo-input { flex: 1; height: 22px; border-radius: 4px; border: 2px solid #bbb; background: #fff; animation: cq-input-fill 4.4s ease-in-out infinite; }
+.demo-w9 .demo-btn { padding: 5px 12px; border-radius: 6px; background: var(--info); color: #fff; font-size: .78rem; font-weight: 700; flex: 0 0 auto; }
+.demo-w9 .demo-feedback { position: relative; flex: 0 0 auto; width: 1.3em; height: 1.3em; font-size: 1.1rem; }
+.demo-w9 .demo-fb-bad, .demo-w9 .demo-fb-good { position: absolute; inset: 0; animation-duration: 4.4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.demo-w9 .demo-fb-bad { animation-name: cq-fb-bad; }
+.demo-w9 .demo-fb-good { animation-name: cq-fb-good; }
+@keyframes cq-input-fill { 0%, 45% { background: #fff; } 55%, 100% { background: #eaf6ea; border-color: #7bc47f; } }
+@keyframes cq-fb-bad { 0%, 45% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes cq-fb-good { 0%, 45% { opacity: 0; } 55%, 100% { opacity: 1; } }
 
 .app-footer {
   text-align: center;
@@ -384,4 +502,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   .cell.goal { background: #4a4324; border-color: #6a5c2a; }
   .status-box { background: #333; color: #eee; }
   .line-numbers { background: #12121b; }
+  .concept-demo { background: #22301c; border-color: #3c5a2c; }
+  .demo-region { color: #cfcfcf; }
+  .demo-w9 .demo-input { background: #333; }
 }

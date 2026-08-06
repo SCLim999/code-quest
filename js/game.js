@@ -215,6 +215,7 @@
   const webLevelTitleEl = document.getElementById('web-level-title');
   const webLevelDescEl = document.getElementById('web-level-desc');
   const webConceptTextEl = document.getElementById('web-concept-text');
+  const webConceptDemoEl = document.getElementById('web-concept-demo');
   let webPreview = document.getElementById('web-preview');
   const webRunBtn = document.getElementById('web-run-btn');
   const webChecklistEl = document.getElementById('web-checklist');
@@ -632,7 +633,11 @@
     const cssContent = contentFor(level, buffers, 'css');
     const jsContent = contentFor(level, buffers, 'js');
     return `<!doctype html><html><head><meta charset="utf-8">
-<style>${cssContent}</style>
+<style>
+body { animation: cq-preview-fade .4s ease; }
+@keyframes cq-preview-fade { from { opacity: 0; } to { opacity: 1; } }
+${cssContent}
+</style>
 </head><body>
 ${htmlContent}
 <script>window.onerror=function(m){ window.__cqError = m; };</script>
@@ -650,6 +655,7 @@ ${htmlContent}
     webLevelTitleEl.textContent = levelHeading(WEB_LEVELS, level);
     webLevelDescEl.textContent = tr(level.description);
     webConceptTextEl.textContent = tr(level.concept_text);
+    webConceptDemoEl.innerHTML = level.demo || '';
     webHintBox.classList.add('hidden');
     webHintBox.textContent = tr(level.hint);
     webNextLevelBtn.classList.add('hidden');
