@@ -12,6 +12,34 @@ const DIR_VECTORS = [
 ];
 const DIR_ANGLES = [0, 90, 180, 270];
 
+const ENGINE_MESSAGES = {
+  zh: {
+    tooManySteps: '执行了太多步骤,可能是无限循环。',
+    hitWall: '撞到墙了!',
+    nothingToPickUp: '这里没有可以捡的物品。',
+    itemsRemaining: (n) => `还有 ${n} 个物品没捡。`,
+    notAtGoal: '还没到达终点旗子。',
+    levelComplete: '过关了!',
+    programError: (msg) => `程序出错:${msg}`,
+    pyLoadFailed: '无法加载 Python 环境,请检查网络连接后重试。',
+  },
+  en: {
+    tooManySteps: 'Ran too many steps — possible infinite loop.',
+    hitWall: 'Hit a wall!',
+    nothingToPickUp: 'There is nothing to pick up here.',
+    itemsRemaining: (n) => `${n} item${n === 1 ? '' : 's'} still not collected.`,
+    notAtGoal: 'Not standing on the goal yet.',
+    levelComplete: 'Level complete!',
+    programError: (msg) => `Program error: ${msg}`,
+    pyLoadFailed: 'Failed to load the Python runtime — check your connection and try again.',
+  },
+};
+function em(lang, key, ...args) {
+  const table = ENGINE_MESSAGES[lang] || ENGINE_MESSAGES.zh;
+  const entry = table[key] != null ? table[key] : ENGINE_MESSAGES.zh[key];
+  return typeof entry === 'function' ? entry(...args) : entry;
+}
+
 class EngineStop extends Error {}
 
 function parseGrid(rows) {
@@ -55,25 +83,25 @@ function isGoalAt(state, x, y) {
   return inBounds(state, x, y) && state.cells[y][x] === 'G';
 }
 
-function bumpStep(state, limit) {
+function bumpStep(state, limit, lang) {
   state.steps++;
   if (state.steps > limit) {
     state.status = 'looped';
-    state.message = '执行了太多步骤,可能是无限循环 (Too many steps — possible infinite loop).';
+    state.message = em(lang, 'tooManySteps');
     throw new EngineStop();
   }
 }
 
-function createApi(state, limit) {
+function createApi(state, limit, lang) {
   return {
     moveForward() {
-      bumpStep(state, limit);
+      bumpStep(state, limit, lang);
       const v = DIR_VECTORS[state.robot.dir];
       const nx = state.robot.x + v.dx;
       const ny = state.robot.y + v.dy;
       if (isWallAt(state, nx, ny)) {
         state.status = 'crashed';
-        state.message = '撞到墙了! Hit a wall while moving forward.';
+        state.message = em(lang, 'hitWall');
         state.actionLog.push({ type: 'crash', x: state.robot.x, y: state.robot.y, dir: state.robot.dir });
         throw new EngineStop();
       }
@@ -82,12 +110,12 @@ function createApi(state, limit) {
       state.actionLog.push({ type: 'move', x: nx, y: ny, dir: state.robot.dir });
     },
     turnLeft() {
-      bumpStep(state, limit);
+      bumpStep(state, limit, lang);
       state.robot.dir = (state.robot.dir + 3) % 4;
       state.actionLog.push({ type: 'turn', x: state.robot.x, y: state.robot.y, dir: state.robot.dir });
     },
     turnRight() {
-      bumpStep(state, limit);
+      bumpStep(state, limit, lang);
       state.robot.dir = (state.robot.dir + 1) % 4;
       state.actionLog.push({ type: 'turn', x: state.robot.x, y: state.robot.y, dir: state.robot.dir });
     },
@@ -99,11 +127,11 @@ function createApi(state, limit) {
       return state.items.has(state.robot.x + ',' + state.robot.y);
     },
     pickUp() {
-      bumpStep(state, limit);
+      bumpStep(state, limit, lang);
       const key = state.robot.x + ',' + state.robot.y;
       if (!state.items.has(key)) {
         state.status = 'error';
-        state.message = '这里没有可以捡的物品 (Nothing to pick up here).';
+        state.message = em(lang, 'nothingToPickUp');
         throw new EngineStop();
       }
       state.items.delete(key);
@@ -115,21 +143,21 @@ function createApi(state, limit) {
   };
 }
 
-function finalizeRun(state) {
+function finalizeRun(state, lang) {
   if (state.status !== 'running') return;
   if (state.items.size > 0) {
     state.status = 'incomplete';
-    state.message = `还有 ${state.items.size} 个物品没捡 (Items remaining: ${state.items.size}).`;
+    state.message = em(lang, 'itemsRemaining', state.items.size);
   } else if (!isGoalAt(state, state.robot.x, state.robot.y)) {
     state.status = 'incomplete';
-    state.message = '还没到达终点旗子 (Not standing on the goal yet).';
+    state.message = em(lang, 'notAtGoal');
   } else {
     state.status = 'success';
-    state.message = '过关了! Level complete!';
+    state.message = em(lang, 'levelComplete');
   }
 }
 
 // Node/worker environments without `module` will just skip this.
 if (typeof module !== 'undefined') {
-  module.exports = { createRunState, createApi, finalizeRun, EngineStop, DIR_ANGLES };
+  module.exports = { createRunState, createApi, finalizeRun, EngineStop, DIR_ANGLES, em };
 }

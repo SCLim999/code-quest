@@ -20,11 +20,11 @@ function lastPyErrorLine(err) {
 }
 
 self.onmessage = async function (e) {
-  const { code, levelId } = e.data;
+  const { code, levelId, lang } = e.data;
   const level = LEVELS.find((l) => l.id === levelId);
   const state = createRunState(level);
   const limit = level.maxSteps || 400;
-  const api = createApi(state, limit);
+  const api = createApi(state, limit, lang);
 
   try {
     let pyodide;
@@ -35,7 +35,7 @@ self.onmessage = async function (e) {
       postMessage({
         kind: 'result',
         status: 'error',
-        message: '无法加载 Python 环境,请检查网络连接后重试 (Failed to load Python runtime).',
+        message: em(lang, 'pyLoadFailed'),
         actionLog: [],
         steps: 0,
       });
@@ -51,11 +51,11 @@ self.onmessage = async function (e) {
     pyodide.globals.set('items_left', api.itemsLeft);
 
     pyodide.runPython(code);
-    finalizeRun(state);
+    finalizeRun(state, lang);
   } catch (err) {
     if (state.status === 'running') {
       state.status = 'error';
-      state.message = '程序出错 (Error): ' + lastPyErrorLine(err);
+      state.message = em(lang, 'programError', lastPyErrorLine(err));
     }
   }
 

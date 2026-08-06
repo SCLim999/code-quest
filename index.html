@@ -3,32 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Code Quest — 玩着学编程</title>
+  <title data-i18n="pageTitle">Code Quest — 玩着学编程</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="app-header">
+    <div class="ui-lang-switch">
+      <button class="ui-lang-btn" data-uilang="zh">中文</button>
+      <button class="ui-lang-btn" data-uilang="en">English</button>
+    </div>
     <h1>🤖 Code Quest</h1>
-    <p class="subtitle">用 JavaScript 或 Python 编程,操控机器人闯过一个个谜题关卡</p>
+    <p class="subtitle" data-i18n="appSubtitle"></p>
   </header>
 
   <main id="app">
 
     <!-- ===================== LEVEL SELECT ===================== -->
     <section id="level-select-screen" class="card">
-      <h2>选择关卡</h2>
+      <h2 data-i18n="selectLevel"></h2>
       <div class="lang-toggle track-tabs">
-        <button class="lang-btn track-tab active" data-track="robot">🤖 机器人闯关</button>
-        <button class="lang-btn track-tab" data-track="web">🌐 网页世界</button>
+        <button class="lang-btn track-tab active" data-track="robot" data-i18n="trackRobot"></button>
+        <button class="lang-btn track-tab" data-track="web" data-i18n="trackWeb"></button>
       </div>
-      <p id="track-desc">从关卡 1 开始,按顺序解锁。每一关都会介绍一个新的编程概念。</p>
+      <p id="track-desc"></p>
       <div id="level-grid" class="level-grid"></div>
     </section>
 
     <!-- ===================== GAME SCREEN ===================== -->
     <section id="game-screen" class="hidden">
       <div class="game-topbar">
-        <button id="back-to-levels-btn" class="btn btn-ghost">← 返回关卡列表</button>
+        <button id="back-to-levels-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
         <h2 id="level-title"></h2>
         <div class="lang-toggle">
           <button class="lang-btn active" data-lang="javascript">JavaScript</button>
@@ -40,9 +44,9 @@
         <div class="world-panel">
           <div id="world" class="world"></div>
           <div class="controls-row">
-            <button id="run-btn" class="btn btn-primary">▶ 运行 Run</button>
-            <button id="reset-btn" class="btn">↺ 重置场景</button>
-            <label class="speed-label">速度
+            <button id="run-btn" class="btn btn-primary" data-i18n="run"></button>
+            <button id="reset-btn" class="btn" data-i18n="resetScene"></button>
+            <label class="speed-label"><span data-i18n="speed"></span>
               <input type="range" id="speed-range" min="1" max="10" value="5">
             </label>
           </div>
@@ -52,7 +56,7 @@
         <div class="editor-panel">
           <p id="level-desc" class="level-desc"></p>
           <details class="concept-box">
-            <summary>💡 概念讲解</summary>
+            <summary data-i18n="conceptHeading"></summary>
             <div id="concept-text"></div>
           </details>
           <div class="editor-wrap">
@@ -61,10 +65,10 @@
           </div>
           <div class="editor-actions">
             <div>
-              <button id="hint-btn" class="btn btn-ghost">🔎 提示</button>
-              <button id="restore-code-btn" class="btn btn-ghost">↺ 恢复初始代码</button>
+              <button id="hint-btn" class="btn btn-ghost" data-i18n="hint"></button>
+              <button id="restore-code-btn" class="btn btn-ghost" data-i18n="restoreCode"></button>
             </div>
-            <button id="next-level-btn" class="btn btn-success hidden">下一关 →</button>
+            <button id="next-level-btn" class="btn btn-success hidden" data-i18n="nextLevel"></button>
           </div>
           <div id="hint-box" class="hint-box hidden"></div>
         </div>
@@ -74,17 +78,17 @@
     <!-- ===================== WEB GAME SCREEN ===================== -->
     <section id="web-game-screen" class="hidden">
       <div class="game-topbar">
-        <button id="web-back-btn" class="btn btn-ghost">← 返回关卡列表</button>
+        <button id="web-back-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
         <h2 id="web-level-title"></h2>
       </div>
 
       <div class="game-body">
         <div class="world-panel">
           <div class="preview-frame-wrap">
-            <iframe id="web-preview" class="web-preview" sandbox="allow-scripts" title="预览"></iframe>
+            <iframe id="web-preview" class="web-preview" sandbox="allow-scripts" title="preview"></iframe>
           </div>
           <div class="controls-row">
-            <button id="web-run-btn" class="btn btn-primary">▶ 运行 / 检查</button>
+            <button id="web-run-btn" class="btn btn-primary" data-i18n="runCheck"></button>
           </div>
           <div id="web-checklist" class="checklist"></div>
         </div>
@@ -92,7 +96,7 @@
         <div class="editor-panel">
           <p id="web-level-desc" class="level-desc"></p>
           <details class="concept-box">
-            <summary>💡 概念讲解</summary>
+            <summary data-i18n="conceptHeading"></summary>
             <div id="web-concept-text"></div>
           </details>
           <div id="web-panel-tabs" class="panel-tabs"></div>
@@ -102,10 +106,10 @@
           </div>
           <div class="editor-actions">
             <div>
-              <button id="web-hint-btn" class="btn btn-ghost">🔎 提示</button>
-              <button id="web-restore-btn" class="btn btn-ghost">↺ 恢复初始代码</button>
+              <button id="web-hint-btn" class="btn btn-ghost" data-i18n="hint"></button>
+              <button id="web-restore-btn" class="btn btn-ghost" data-i18n="restoreCode"></button>
             </div>
-            <button id="web-next-level-btn" class="btn btn-success hidden">下一关 →</button>
+            <button id="web-next-level-btn" class="btn btn-success hidden" data-i18n="nextLevel"></button>
           </div>
           <div id="web-hint-box" class="hint-box hidden"></div>
         </div>
@@ -115,9 +119,10 @@
   </main>
 
   <footer class="app-footer">
-    <p>Code Quest &middot; 代码在浏览器本地的 Web Worker 中运行,不会上传到任何服务器</p>
+    <p data-i18n="footerNote"></p>
   </footer>
 
+  <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/web-levels.js"></script>

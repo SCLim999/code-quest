@@ -27,6 +27,28 @@ body {
 .app-header {
   padding: 22px 24px 14px;
   text-align: center;
+  position: relative;
+}
+.ui-lang-switch {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  gap: 4px;
+}
+.ui-lang-btn {
+  padding: 4px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--info);
+  background: #fff;
+  color: var(--info);
+  cursor: pointer;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.ui-lang-btn.active { background: var(--info); color: #fff; }
+@media (max-width: 500px) {
+  .ui-lang-switch { position: static; justify-content: center; margin-bottom: 8px; }
 }
 .app-header h1 {
   margin: 0;

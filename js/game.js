@@ -13,9 +13,6 @@
   const RUN_TIMEOUT_PY_WARM = 8000;
   const WEB_RUN_TIMEOUT = 3000;
 
-  const ROBOT_TRACK_DESC = '从关卡 1 开始,按顺序解锁。每一关都会介绍一个新的编程概念。';
-  const WEB_TRACK_DESC = '从关卡 1 开始,按顺序解锁。学会用 HTML、CSS、JavaScript 做网页。';
-
   // ---------- Progress (shared by both tracks) ----------
   function loadProgressAll() {
     try {
@@ -64,6 +61,45 @@
     ));
   }
 
+  // ---------- UI language (中文 / English) ----------
+  const uiLangButtons = [...document.querySelectorAll('.ui-lang-btn')];
+  function updateUiLangButtons() {
+    uiLangButtons.forEach((b) => b.classList.toggle('active', b.dataset.uilang === getUiLang()));
+  }
+  function applyStaticI18n() {
+    document.title = t('pageTitle');
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  }
+  function levelHeading(levels, level) {
+    const idx = levels.findIndex((l) => l.id === level.id);
+    return t('levelLabel', idx + 1) + ' · ' + tr(level.title);
+  }
+  function refreshCurrentScreenText() {
+    updateTrackDesc();
+    if (currentLevel && !gameScreen.classList.contains('hidden')) {
+      levelTitleEl.textContent = levelHeading(LEVELS, currentLevel);
+      levelDescEl.textContent = tr(currentLevel.description);
+      conceptTextEl.textContent = tr(currentLevel.concept_text);
+      hintBox.textContent = tr(currentLevel.hint);
+    }
+    if (currentWebLevel && !webGameScreen.classList.contains('hidden')) {
+      webLevelTitleEl.textContent = levelHeading(WEB_LEVELS, currentWebLevel);
+      webLevelDescEl.textContent = tr(currentWebLevel.description);
+      webConceptTextEl.textContent = tr(currentWebLevel.concept_text);
+      webHintBox.textContent = tr(currentWebLevel.hint);
+    }
+    if (!levelSelectScreen.classList.contains('hidden')) renderLevelSelect();
+  }
+  uiLangButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.uilang === getUiLang()) return;
+      setUiLang(btn.dataset.uilang);
+      updateUiLangButtons();
+      applyStaticI18n();
+      refreshCurrentScreenText();
+    });
+  });
+
   // ---------- DOM refs: level select ----------
   const levelSelectScreen = document.getElementById('level-select-screen');
   const levelGridEl = document.getElementById('level-grid');
@@ -110,6 +146,10 @@
   // ================================================================
   // Level select
   // ================================================================
+  function updateTrackDesc() {
+    trackDescEl.textContent = t(currentTrack === 'web' ? 'trackDescWeb' : 'trackDescRobot');
+  }
+
   function renderLevelSelect() {
     progress = loadProgressAll();
     const levels = currentTrack === 'web' ? WEB_LEVELS : LEVELS;
@@ -121,10 +161,10 @@
       const card = document.createElement('button');
       card.className = 'level-card' + (unlocked ? '' : ' locked');
       card.innerHTML = `
-        <span class="level-num">关卡 ${index + 1}</span>
+        <span class="level-num">${t('levelLabel', index + 1)}</span>
         ${done ? '<span class="done-badge">✅</span>' : ''}
-        <h3>${level.title}</h3>
-        <div class="concept-tag">${level.concept}</div>
+        <h3>${escapeHtml(tr(level.title))}</h3>
+        <div class="concept-tag">${escapeHtml(tr(level.concept))}</div>
       `;
       card.disabled = !unlocked;
       card.addEventListener('click', () => {
@@ -147,7 +187,7 @@
     btn.addEventListener('click', () => {
       currentTrack = btn.dataset.track;
       trackTabButtons.forEach((b) => b.classList.toggle('active', b === btn));
-      trackDescEl.textContent = currentTrack === 'web' ? WEB_TRACK_DESC : ROBOT_TRACK_DESC;
+      updateTrackDesc();
       renderLevelSelect();
     });
   });
@@ -185,16 +225,15 @@
     levelSelectScreen.classList.add('hidden');
     webGameScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
-    const idx = LEVELS.findIndex((l) => l.id === level.id);
-    levelTitleEl.textContent = `关卡 ${idx + 1} · ${level.title}`;
-    levelDescEl.textContent = level.description;
-    conceptTextEl.textContent = level.concept_text;
+    levelTitleEl.textContent = levelHeading(LEVELS, level);
+    levelDescEl.textContent = tr(level.description);
+    conceptTextEl.textContent = tr(level.concept_text);
     hintBox.classList.add('hidden');
-    hintBox.textContent = level.hint;
+    hintBox.textContent = tr(level.hint);
     nextLevelBtn.classList.add('hidden');
     setLang(currentLang, true);
     buildWorld(level);
-    setStatus('info', '点击「运行」看看会发生什么。');
+    setStatus('info', t('clickRunPrompt'));
   }
 
   function setLang(lang, silent) {
@@ -202,9 +241,9 @@
     localStorage.setItem(STORAGE_LANG, lang);
     langButtons.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
     const saved = localStorage.getItem(codeKey(currentLevel.id, lang));
-    editor.value = saved != null ? saved : currentLevel.starter[lang];
+    editor.value = saved != null ? saved : tr(currentLevel.starter[lang]);
     updateLineNumbersFor(editor, lineNumbers);
-    if (!silent) setStatus('info', '已切换到 ' + (lang === 'python' ? 'Python' : 'JavaScript') + '。');
+    if (!silent) setStatus('info', t('langSwitchedTo', lang === 'python' ? 'Python' : 'JavaScript'));
   }
 
   langButtons.forEach((btn) => {
@@ -262,7 +301,7 @@
   function resetWorldVisual() {
     Object.values(itemEls).forEach((el) => el.classList.remove('collected'));
     placeRobotInstant(currentLevel.start.x, currentLevel.start.y, currentLevel.start.dir);
-    setStatus('info', '已重置场景。');
+    setStatus('info', t('sceneReset'));
   }
 
   function setStatus(kind, text) {
@@ -276,8 +315,8 @@
 
   restoreCodeBtn.addEventListener('click', () => {
     if (!currentLevel || running) return;
-    if (!confirm('恢复这一关的初始代码?你目前写的代码会被覆盖。')) return;
-    editor.value = currentLevel.starter[currentLang];
+    if (!confirm(t('confirmRestoreRobot'))) return;
+    editor.value = tr(currentLevel.starter[currentLang]);
     localStorage.setItem(codeKey(currentLevel.id, currentLang), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
   });
@@ -289,7 +328,7 @@
     langButtons.forEach((b) => (b.disabled = true));
     nextLevelBtn.classList.add('hidden');
     resetWorldVisual();
-    setStatus('info', currentLang === 'python' && !pyWarm ? '首次运行需要加载 Python 环境,请稍候…' : '运行中…');
+    setStatus('info', currentLang === 'python' && !pyWarm ? t('loadingPython') : t('running'));
 
     const token = ++runToken;
     const worker = getWorker(currentLang);
@@ -301,7 +340,7 @@
       const data = e.data;
       if (data.kind === 'status' && data.phase === 'loaded') {
         pyWarm = true;
-        setStatus('info', '运行中…');
+        setStatus('info', t('running'));
         return;
       }
       if (data.kind === 'result') {
@@ -312,16 +351,16 @@
     worker.onerror = (err) => {
       if (token !== runToken) return;
       clearTimeout(runTimeoutId);
-      finishRun('error', '运行器出错 (Worker error): ' + err.message, []);
+      finishRun('error', t('workerError', err.message));
     };
 
     runTimeoutId = setTimeout(() => {
       if (token !== runToken) return;
       killWorker(currentLang);
-      finishRun('looped', '执行超时,可能是死循环 (Execution timed out — possible infinite loop).', []);
+      finishRun('looped', t('runTimeout'));
     }, timeoutMs);
 
-    worker.postMessage({ code: editor.value, levelId: currentLevel.id });
+    worker.postMessage({ code: editor.value, levelId: currentLevel.id, lang: getUiLang() });
   }
 
   function animateResult(data) {
@@ -331,7 +370,7 @@
 
     function step() {
       if (i >= data.actionLog.length) {
-        finishRun(data.status, data.message, data.actionLog);
+        finishRun(data.status, data.message);
         return;
       }
       const action = data.actionLog[i++];
@@ -344,7 +383,7 @@
       }
       setTimeout(step, speedMs());
     }
-    if (data.actionLog.length === 0) finishRun(data.status, data.message, data.actionLog);
+    if (data.actionLog.length === 0) finishRun(data.status, data.message);
     else step();
   }
 
@@ -358,7 +397,7 @@
       saveProgressAll(progress);
       const idx = LEVELS.findIndex((l) => l.id === currentLevel.id);
       nextLevelBtn.classList.toggle('hidden', idx >= LEVELS.length - 1);
-      if (idx >= LEVELS.length - 1) setStatus('success', message + ' 🎉 你已经完成机器人闯关的所有关卡!');
+      if (idx >= LEVELS.length - 1) setStatus('success', t('allRobotLevelsDone', message));
     }
   }
 
@@ -418,7 +457,7 @@
 
   function buildGradingScript(checks, token) {
     const checksSrc = checks
-      .map((c) => `{ label: ${JSON.stringify(c.label)}, fn: function(){ ${c.test} } }`)
+      .map((c) => `{ label: ${JSON.stringify(tr(c.label))}, fn: function(){ ${c.test} } }`)
       .join(',\n');
     return `
       (function(){
@@ -438,7 +477,7 @@
   }
 
   function contentFor(level, buffers, key) {
-    return level.panels.includes(key) ? (buffers[key] || '') : ((level.fixed && level.fixed[key]) || '');
+    return level.panels.includes(key) ? (buffers[key] || '') : tr((level.fixed && level.fixed[key]) || '');
   }
 
   function buildWebDoc(level, buffers, token) {
@@ -460,19 +499,18 @@ ${htmlContent}
     levelSelectScreen.classList.add('hidden');
     gameScreen.classList.add('hidden');
     webGameScreen.classList.remove('hidden');
-    const idx = WEB_LEVELS.findIndex((l) => l.id === level.id);
-    webLevelTitleEl.textContent = `关卡 ${idx + 1} · ${level.title}`;
-    webLevelDescEl.textContent = level.description;
-    webConceptTextEl.textContent = level.concept_text;
+    webLevelTitleEl.textContent = levelHeading(WEB_LEVELS, level);
+    webLevelDescEl.textContent = tr(level.description);
+    webConceptTextEl.textContent = tr(level.concept_text);
     webHintBox.classList.add('hidden');
-    webHintBox.textContent = level.hint;
+    webHintBox.textContent = tr(level.hint);
     webNextLevelBtn.classList.add('hidden');
     webChecklistEl.innerHTML = '';
 
     webBuffers = { html: '', css: '', js: '' };
     level.panels.forEach((key) => {
       const saved = localStorage.getItem(webCodeKey(level.id, key));
-      webBuffers[key] = saved != null ? saved : (level.starter[key] || '');
+      webBuffers[key] = saved != null ? saved : tr(level.starter[key] || '');
     });
     webActivePanel = level.panels[0];
     renderPanelTabs();
@@ -508,8 +546,8 @@ ${htmlContent}
 
   webRestoreBtn.addEventListener('click', () => {
     if (!currentWebLevel || webRunning) return;
-    if (!confirm('恢复当前标签页的初始代码?你写的内容会被覆盖。')) return;
-    const starter = (currentWebLevel.starter && currentWebLevel.starter[webActivePanel]) || '';
+    if (!confirm(t('confirmRestoreWeb'))) return;
+    const starter = tr((currentWebLevel.starter && currentWebLevel.starter[webActivePanel]) || '');
     webBuffers[webActivePanel] = starter;
     localStorage.setItem(webCodeKey(currentWebLevel.id, webActivePanel), starter);
     loadActivePanelIntoEditor();
@@ -530,14 +568,14 @@ ${htmlContent}
     freshFrame.id = 'web-preview';
     freshFrame.className = 'web-preview';
     freshFrame.setAttribute('sandbox', 'allow-scripts');
-    freshFrame.setAttribute('title', '预览');
+    freshFrame.setAttribute('title', 'preview');
     webPreview.replaceWith(freshFrame);
     webPreview = freshFrame;
     currentWebFrameWindow = freshFrame.contentWindow;
 
     webRunTimeoutId = setTimeout(() => {
       if (token !== webRunToken) return;
-      finishWebRun([], null, '检测超时,可能是死循环或代码里有问题 (timed out waiting for a result).');
+      finishWebRun([], null, t('webRunTimeout'));
     }, WEB_RUN_TIMEOUT);
 
     freshFrame.srcdoc = buildWebDoc(currentWebLevel, webBuffers, token);
@@ -563,20 +601,20 @@ ${htmlContent}
     results.forEach((r) => {
       const div = document.createElement('div');
       div.className = 'check-item ' + (r.passed ? 'pass' : 'fail');
-      const extra = r.err ? ` (运行出错: ${r.err})` : '';
+      const extra = r.err ? t('checkRuntimeError', r.err) : '';
       div.innerHTML = `<span class="mark">${r.passed ? '✅' : '❌'}</span><span>${escapeHtml(r.label)}${escapeHtml(extra)}</span>`;
       webChecklistEl.appendChild(div);
     });
     if (jsError) {
       const div = document.createElement('div');
       div.className = 'check-item fail';
-      div.innerHTML = `<span class="mark">⚠️</span><span>JS 报错: ${escapeHtml(jsError)}</span>`;
+      div.innerHTML = `<span class="mark">⚠️</span><span>${escapeHtml(t('jsErrorPrefix', jsError))}</span>`;
       webChecklistEl.appendChild(div);
     }
     if (results.length > 0 && results.every((r) => r.passed)) {
       const div = document.createElement('div');
       div.className = 'check-item pass';
-      div.innerHTML = '<span class="mark">🎉</span><span>全部通过!过关了!</span>';
+      div.innerHTML = `<span class="mark">🎉</span><span>${escapeHtml(t('allChecksPassed'))}</span>`;
       webChecklistEl.appendChild(div);
     }
   }
@@ -608,5 +646,8 @@ ${htmlContent}
     if (pyWorker) pyWorker.terminate();
   });
 
+  updateUiLangButtons();
+  applyStaticI18n();
+  updateTrackDesc();
   showLevelSelect();
 })();

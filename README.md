@@ -12,6 +12,10 @@
 
 两个系列各自独立解锁、独立记录进度,在关卡选择页顶部切换。
 
+界面右上角有 **中文 / English** 切换 —— 关卡标题、说明、概念讲解、提示、起始代码
+注释、过关清单文字、运行结果提示,都是双语的,切换后立即生效(选择会记在
+`localStorage` 里,下次打开还是你上次选的语言)。
+
 ## 玩法 · 机器人闯关
 
 - 每一关是一个小网格地图:`#` 墙、`.` 地板、`💎` 水晶(必须全部捡起)、`🏁` 终点。
@@ -50,13 +54,14 @@
 ```
 index.html            页面结构(机器人闯关 + 网页世界两个游戏画面)
 css/style.css          样式
+js/i18n.js              界面文字的中英文对照表 + t()/tr() 辅助函数
 js/engine.js            机器人闯关的纯逻辑引擎(网格模拟,无 DOM 依赖)
-js/levels.js            机器人闯关的 10 个关卡定义
-js/web-levels.js        网页世界的 9 个关卡定义(HTML/CSS/JS + 过关清单)
+js/levels.js            机器人闯关的 10 个关卡定义(标题/说明/提示/起始代码双语)
+js/web-levels.js        网页世界的 9 个关卡定义(HTML/CSS/JS + 过关清单,双语)
 js/js-worker.js          在独立 Worker 里执行机器人闯关的 JavaScript
 js/py-worker.js          在独立 Worker 里通过 Pyodide 执行机器人闯关的 Python
-js/game.js              页面逻辑:关卡选择(两个系列切换)、机器人动画回放、
-                        网页世界的 iframe 预览 + 过关清单判定、进度保存
+js/game.js              页面逻辑:关卡选择(两个系列切换)、语言切换、机器人
+                        动画回放、网页世界的 iframe 预览 + 过关清单判定、进度保存
 ```
 
 ## 关于死循环保护
@@ -101,7 +106,10 @@ npx serve .
 - `grid`:字符串数组,每个字符是 `#`(墙)/`.`(地板)/`*`(水晶)/`G`(终点)。
 - `start`:`{ x, y, dir }`,`dir` 是 0=North 1=East 2=South 3=West。
 - `starter.javascript` / `starter.python`:进入关卡时编辑器里的初始代码。
-- `description` / `concept_text` / `hint`:关卡说明、概念讲解、提示文字。
+- `title` / `concept` / `description` / `concept_text` / `hint`:都写成
+  `{ zh: '...', en: '...' }` 双语对象(`starter.javascript`/`starter.python`
+  同理),游戏里用 `tr(field)` 按当前界面语言取出对应文字。只想先做中文版也
+  可以只写 `zh`,`tr()` 会自动用 `zh` 兜底。
 - 可选 `maxSteps`:覆盖默认的 400 步上限(循环很多的关卡可以调大)。
 
 引擎(`engine.js`)是纯逻辑、不依赖 DOM,建议新关卡设计好之后先用 Node 跑一下
@@ -113,8 +121,10 @@ npx serve .
 
 - `panels`:这一关显示哪些可编辑标签页,例如 `['css']` 或 `['html','css']`。
 - `fixed`:不在 `panels` 里的部分用什么内容(始终生效,学生看不到也改不了)。
-- `starter`:`panels` 里每个标签页进入关卡时的初始代码。
-- `checks`:`[{ label, test }]`——`test` 是一段 JS 代码字符串,会在预览的
+  如果 `fixed.html` 里有看得到的文字,也写成 `{ zh, en }` 双语对象。
+- `starter`:`panels` 里每个标签页进入关卡时的初始代码,同样是 `{ zh, en }`。
+- `checks`:`[{ label, test }]`——`label` 是 `{ zh, en }` 双语对象;`test` 是
+  一段 JS 代码字符串,会在预览的
   `<iframe>` 里当函数体执行,必须 `return` true/false。可以用两个内置小工具:
   - `ruleFor(selector)`——找到某个 CSS 选择器对应的规则(`.style.xxx` 拿属性)。
   - `mediaRuleFor(selector)`——找到 `max-width` 的 `@media` 里对应选择器的规则。

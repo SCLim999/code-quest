@@ -3,11 +3,11 @@
 importScripts('engine.js', 'levels.js');
 
 self.onmessage = function (e) {
-  const { code, levelId } = e.data;
+  const { code, levelId, lang } = e.data;
   const level = LEVELS.find((l) => l.id === levelId);
   const state = createRunState(level);
   const limit = level.maxSteps || 400;
-  const api = createApi(state, limit);
+  const api = createApi(state, limit, lang);
 
   try {
     const fn = new Function(
@@ -21,11 +21,11 @@ self.onmessage = function (e) {
       code
     );
     fn(api.moveForward, api.turnLeft, api.turnRight, api.isWallAhead, api.isItemHere, api.pickUp, api.itemsLeft);
-    finalizeRun(state);
+    finalizeRun(state, lang);
   } catch (err) {
     if (state.status === 'running') {
       state.status = 'error';
-      state.message = '程序出错 (Error): ' + (err && err.message ? err.message : String(err));
+      state.message = em(lang, 'programError', err && err.message ? err.message : String(err));
     }
   }
 
