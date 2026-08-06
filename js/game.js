@@ -156,6 +156,7 @@
       levelDescEl.textContent = tr(currentLevel.description);
       conceptTextEl.textContent = tr(currentLevel.concept_text);
       hintBox.textContent = tr(currentLevel.hint);
+      updateWorldScrollHint();
     }
     if (currentWebLevel && !webGameScreen.classList.contains('hidden')) {
       webLevelTitleEl.textContent = levelHeading(WEB_LEVELS, currentWebLevel);
@@ -196,6 +197,8 @@
   const levelDescEl = document.getElementById('level-desc');
   const conceptTextEl = document.getElementById('concept-text');
   const worldEl = document.getElementById('world');
+  const worldScrollEl = document.querySelector('.world-scroll');
+  const worldScrollHintEl = document.getElementById('world-scroll-hint');
   const runBtn = document.getElementById('run-btn');
   const resetBtn = document.getElementById('reset-btn');
   const restoreCodeBtn = document.getElementById('restore-code-btn');
@@ -430,6 +433,13 @@
     robotEl.textContent = '🤖';
     worldEl.appendChild(robotEl);
     placeRobotInstant(level.start.x, level.start.y, level.start.dir);
+    updateWorldScrollHint();
+  }
+
+  function updateWorldScrollHint() {
+    const overflowing = worldScrollEl.scrollWidth > worldScrollEl.clientWidth + 1;
+    worldScrollHintEl.classList.toggle('hidden', !overflowing);
+    if (overflowing) worldScrollHintEl.textContent = t('scrollHint');
   }
 
   function placeRobotInstant(x, y, dir) {

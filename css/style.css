@@ -198,16 +198,31 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   border: 3px solid var(--wood-dark);
   border-radius: var(--radius);
   padding: 14px;
+  min-width: 0;
 }
 
+.world-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
 .world {
   --cell-size: 48px;
   position: relative;
   display: grid;
-  margin: 0 auto 12px;
+  margin: 0 auto;
   border: 3px solid var(--dirt);
   background: #dfe9d0;
   width: max-content;
+}
+@media (max-width: 480px) {
+  .world { --cell-size: 38px; }
+}
+.scroll-hint {
+  text-align: center;
+  font-size: .8rem;
+  color: #6a6a6a;
+  margin: -4px 0 10px;
 }
 .cell {
   width: var(--cell-size);
@@ -282,6 +297,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   text-align: right;
   color: #6c6c8a;
   font: 13px/1.5 'Consolas', 'Menlo', monospace;
+  white-space: pre;
   background: #191926;
   user-select: none;
   min-width: 30px;
@@ -399,10 +415,10 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 .demo-w1 { display: flex; flex-direction: column; gap: 8px; }
 .demo-w1 .demo-tag { transform: translateX(-24px); animation: cq-tag-in 3s ease-in-out infinite; }
 .demo-w1 .demo-tag:nth-child(1) { background: #ff8c42; font-size: 1.05rem; animation-delay: 0s; }
-.demo-w1 .demo-tag:nth-child(2) { background: #3a7bd5; font-size: .85rem; animation-delay: .5s; }
+.demo-w1 .demo-tag:nth-child(2) { background: #3a7bd5; font-size: .85rem; animation-delay: .3s; }
 @keyframes cq-tag-in {
   0%, 100% { opacity: 0; transform: translateX(-24px); }
-  15%, 85% { opacity: 1; transform: translateX(0); }
+  5%, 95% { opacity: 1; transform: translateX(0); }
 }
 
 /* w2: attribute pills flash to draw attention in sequence */
