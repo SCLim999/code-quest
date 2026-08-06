@@ -2,36 +2,77 @@
   'use strict';
 
   const CELL_SIZE = 48;
-  const STORAGE_PROGRESS = 'codequest_progress_v1';
+  const STORAGE_PROGRESS_V1 = 'codequest_progress_v1'; // legacy: flat array of robot level ids
+  const STORAGE_PROGRESS = 'codequest_progress_v2'; // { robot: [...], web: [...] }
   const STORAGE_LANG = 'codequest_lang_v1';
   const codeKey = (levelId, lang) => `codequest_code_v1_${levelId}_${lang}`;
+  const webCodeKey = (levelId, panel) => `codequest_webcode_v1_${levelId}_${panel}`;
 
   const RUN_TIMEOUT_JS = 4000;
   const RUN_TIMEOUT_PY_FIRST = 45000;
   const RUN_TIMEOUT_PY_WARM = 8000;
+  const WEB_RUN_TIMEOUT = 3000;
 
-  // ---------- Progress ----------
-  function loadProgress() {
+  const ROBOT_TRACK_DESC = '从关卡 1 开始,按顺序解锁。每一关都会介绍一个新的编程概念。';
+  const WEB_TRACK_DESC = '从关卡 1 开始,按顺序解锁。学会用 HTML、CSS、JavaScript 做网页。';
+
+  // ---------- Progress (shared by both tracks) ----------
+  function loadProgressAll() {
     try {
-      return new Set(JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || '[]'));
+      const v2 = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || 'null');
+      if (v2) return { robot: new Set(v2.robot || []), web: new Set(v2.web || []) };
+    } catch (e) { /* fall through to migration */ }
+    try {
+      const v1 = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_V1) || '[]');
+      return { robot: new Set(v1), web: new Set() };
     } catch (e) {
-      return new Set();
+      return { robot: new Set(), web: new Set() };
     }
   }
-  function saveProgress(set) {
-    localStorage.setItem(STORAGE_PROGRESS, JSON.stringify([...set]));
+  function saveProgressAll(p) {
+    localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ robot: [...p.robot], web: [...p.web] }));
   }
-  let progress = loadProgress();
+  let progress = loadProgressAll();
 
-  function isUnlocked(index) {
-    if (index === 0) return true;
-    return progress.has(LEVELS[index - 1].id);
+  // ---------- Shared editor helpers ----------
+  function updateLineNumbersFor(editorEl, lineNumbersEl) {
+    const lines = editorEl.value.split('\n').length;
+    let out = '';
+    for (let i = 1; i <= lines; i++) out += i + '\n';
+    lineNumbersEl.textContent = out;
+  }
+  function wireEditor(editorEl, lineNumbersEl, onInput) {
+    updateLineNumbersFor(editorEl, lineNumbersEl);
+    editorEl.addEventListener('input', () => {
+      updateLineNumbersFor(editorEl, lineNumbersEl);
+      onInput();
+    });
+    editorEl.addEventListener('scroll', () => { lineNumbersEl.scrollTop = editorEl.scrollTop; });
+    editorEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorEl.selectionStart, end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.slice(0, start) + '  ' + editorEl.value.slice(end);
+        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        updateLineNumbersFor(editorEl, lineNumbersEl);
+      }
+    });
+  }
+  function escapeHtml(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
   }
 
-  // ---------- DOM refs ----------
+  // ---------- DOM refs: level select ----------
   const levelSelectScreen = document.getElementById('level-select-screen');
-  const gameScreen = document.getElementById('game-screen');
   const levelGridEl = document.getElementById('level-grid');
+  const trackDescEl = document.getElementById('track-desc');
+  const trackTabButtons = [...document.querySelectorAll('.track-tab')];
+  let currentTrack = 'robot';
+
+  // ---------- DOM refs: robot game screen ----------
+  const gameScreen = document.getElementById('game-screen');
   const backBtn = document.getElementById('back-to-levels-btn');
   const levelTitleEl = document.getElementById('level-title');
   const levelDescEl = document.getElementById('level-desc');
@@ -47,16 +88,78 @@
   const hintBtn = document.getElementById('hint-btn');
   const hintBox = document.getElementById('hint-box');
   const nextLevelBtn = document.getElementById('next-level-btn');
-  const langButtons = [...document.querySelectorAll('.lang-btn')];
+  const langButtons = [...document.querySelectorAll('#game-screen .lang-btn')];
 
-  // ---------- State ----------
+  // ---------- DOM refs: web game screen ----------
+  const webGameScreen = document.getElementById('web-game-screen');
+  const webBackBtn = document.getElementById('web-back-btn');
+  const webLevelTitleEl = document.getElementById('web-level-title');
+  const webLevelDescEl = document.getElementById('web-level-desc');
+  const webConceptTextEl = document.getElementById('web-concept-text');
+  let webPreview = document.getElementById('web-preview');
+  const webRunBtn = document.getElementById('web-run-btn');
+  const webChecklistEl = document.getElementById('web-checklist');
+  const webPanelTabsEl = document.getElementById('web-panel-tabs');
+  const webEditor = document.getElementById('web-code-editor');
+  const webLineNumbers = document.getElementById('web-line-numbers');
+  const webHintBtn = document.getElementById('web-hint-btn');
+  const webHintBox = document.getElementById('web-hint-box');
+  const webRestoreBtn = document.getElementById('web-restore-btn');
+  const webNextLevelBtn = document.getElementById('web-next-level-btn');
+
+  // ================================================================
+  // Level select
+  // ================================================================
+  function renderLevelSelect() {
+    progress = loadProgressAll();
+    const levels = currentTrack === 'web' ? WEB_LEVELS : LEVELS;
+    const doneSet = currentTrack === 'web' ? progress.web : progress.robot;
+    levelGridEl.innerHTML = '';
+    levels.forEach((level, index) => {
+      const unlocked = index === 0 || doneSet.has(levels[index - 1].id);
+      const done = doneSet.has(level.id);
+      const card = document.createElement('button');
+      card.className = 'level-card' + (unlocked ? '' : ' locked');
+      card.innerHTML = `
+        <span class="level-num">关卡 ${index + 1}</span>
+        ${done ? '<span class="done-badge">✅</span>' : ''}
+        <h3>${level.title}</h3>
+        <div class="concept-tag">${level.concept}</div>
+      `;
+      card.disabled = !unlocked;
+      card.addEventListener('click', () => {
+        if (!unlocked) return;
+        if (currentTrack === 'web') openWebLevel(level);
+        else openLevel(level);
+      });
+      levelGridEl.appendChild(card);
+    });
+  }
+
+  function showLevelSelect() {
+    gameScreen.classList.add('hidden');
+    webGameScreen.classList.add('hidden');
+    levelSelectScreen.classList.remove('hidden');
+    renderLevelSelect();
+  }
+
+  trackTabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentTrack = btn.dataset.track;
+      trackTabButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      trackDescEl.textContent = currentTrack === 'web' ? WEB_TRACK_DESC : ROBOT_TRACK_DESC;
+      renderLevelSelect();
+    });
+  });
+
+  // ================================================================
+  // Robot track
+  // ================================================================
   let currentLevel = null;
   let currentLang = localStorage.getItem(STORAGE_LANG) || 'javascript';
-  let cellEls = [];
   let itemEls = {};
   let robotEl = null;
   let running = false;
-  let animTimer = null;
   let runTimeoutId = null;
   let runToken = 0;
 
@@ -77,39 +180,13 @@
     if (lang === 'javascript' && jsWorker) { jsWorker.terminate(); jsWorker = null; }
   }
 
-  // ---------- Level select screen ----------
-  function renderLevelSelect() {
-    progress = loadProgress();
-    levelGridEl.innerHTML = '';
-    LEVELS.forEach((level, index) => {
-      const unlocked = isUnlocked(index);
-      const done = progress.has(level.id);
-      const card = document.createElement('button');
-      card.className = 'level-card' + (unlocked ? '' : ' locked');
-      card.innerHTML = `
-        <span class="level-num">关卡 ${level.id}</span>
-        ${done ? '<span class="done-badge">✅</span>' : ''}
-        <h3>${level.title}</h3>
-        <div class="concept-tag">${level.concept}</div>
-      `;
-      card.disabled = !unlocked;
-      card.addEventListener('click', () => { if (unlocked) openLevel(level); });
-      levelGridEl.appendChild(card);
-    });
-  }
-
-  function showLevelSelect() {
-    gameScreen.classList.add('hidden');
-    levelSelectScreen.classList.remove('hidden');
-    renderLevelSelect();
-  }
-
-  // ---------- Game screen ----------
   function openLevel(level) {
     currentLevel = level;
     levelSelectScreen.classList.add('hidden');
+    webGameScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
-    levelTitleEl.textContent = `关卡 ${level.id} · ${level.title}`;
+    const idx = LEVELS.findIndex((l) => l.id === level.id);
+    levelTitleEl.textContent = `关卡 ${idx + 1} · ${level.title}`;
     levelDescEl.textContent = level.description;
     conceptTextEl.textContent = level.concept_text;
     hintBox.classList.add('hidden');
@@ -126,7 +203,7 @@
     langButtons.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
     const saved = localStorage.getItem(codeKey(currentLevel.id, lang));
     editor.value = saved != null ? saved : currentLevel.starter[lang];
-    updateLineNumbers();
+    updateLineNumbersFor(editor, lineNumbers);
     if (!silent) setStatus('info', '已切换到 ' + (lang === 'python' ? 'Python' : 'JavaScript') + '。');
   }
 
@@ -137,18 +214,15 @@
     });
   });
 
-  // ---------- World rendering ----------
   function buildWorld(level) {
     const height = level.grid.length;
     const width = level.grid[0].length;
     worldEl.style.gridTemplateColumns = `repeat(${width}, var(--cell-size))`;
     worldEl.style.gridTemplateRows = `repeat(${height}, var(--cell-size))`;
     worldEl.innerHTML = '';
-    cellEls = [];
     itemEls = {};
 
     for (let y = 0; y < height; y++) {
-      const row = [];
       for (let x = 0; x < width; x++) {
         const ch = level.grid[y][x];
         const cell = document.createElement('div');
@@ -162,9 +236,7 @@
           itemEls[x + ',' + y] = item;
         }
         worldEl.appendChild(cell);
-        row.push(cell);
       }
-      cellEls.push(row);
     }
 
     robotEl = document.createElement('div');
@@ -178,8 +250,7 @@
     robotEl.style.transition = 'none';
     setRobotTransform(x, y, dir);
     // force reflow so the next transform change animates again
-    // eslint-disable-next-line no-unused-expressions
-    robotEl.offsetHeight;
+    void robotEl.offsetHeight;
     robotEl.style.transition = '';
     robotEl.classList.remove('crashed');
   }
@@ -194,32 +265,13 @@
     setStatus('info', '已重置场景。');
   }
 
-  // ---------- Status box ----------
   function setStatus(kind, text) {
     statusBox.className = 'status-box status-' + kind;
     statusBox.textContent = text;
   }
 
-  // ---------- Editor ----------
-  function updateLineNumbers() {
-    const lines = editor.value.split('\n').length;
-    let out = '';
-    for (let i = 1; i <= lines; i++) out += i + '\n';
-    lineNumbers.textContent = out;
-  }
-  editor.addEventListener('input', () => {
-    updateLineNumbers();
+  wireEditor(editor, lineNumbers, () => {
     if (currentLevel) localStorage.setItem(codeKey(currentLevel.id, currentLang), editor.value);
-  });
-  editor.addEventListener('scroll', () => { lineNumbers.scrollTop = editor.scrollTop; });
-  editor.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const start = editor.selectionStart, end = editor.selectionEnd;
-      editor.value = editor.value.slice(0, start) + '  ' + editor.value.slice(end);
-      editor.selectionStart = editor.selectionEnd = start + 2;
-      updateLineNumbers();
-    }
   });
 
   restoreCodeBtn.addEventListener('click', () => {
@@ -227,10 +279,9 @@
     if (!confirm('恢复这一关的初始代码?你目前写的代码会被覆盖。')) return;
     editor.value = currentLevel.starter[currentLang];
     localStorage.setItem(codeKey(currentLevel.id, currentLang), editor.value);
-    updateLineNumbers();
+    updateLineNumbersFor(editor, lineNumbers);
   });
 
-  // ---------- Run / animate ----------
   function runCode() {
     if (running || !currentLevel) return;
     running = true;
@@ -284,36 +335,30 @@
         return;
       }
       const action = data.actionLog[i++];
+      setRobotTransform(action.x, action.y, action.dir);
       if (action.type === 'crash') {
-        setRobotTransform(action.x, action.y, action.dir);
         robotEl.classList.add('crashed');
-      } else {
-        setRobotTransform(action.x, action.y, action.dir);
-        if (action.type === 'pickup') {
-          const key = action.x + ',' + action.y;
-          if (items[key]) items[key].classList.add('collected');
-        }
+      } else if (action.type === 'pickup') {
+        const key = action.x + ',' + action.y;
+        if (items[key]) items[key].classList.add('collected');
       }
-      animTimer = setTimeout(step, speedMs());
+      setTimeout(step, speedMs());
     }
-    if (data.actionLog.length === 0) {
-      finishRun(data.status, data.message, data.actionLog);
-    } else {
-      step();
-    }
+    if (data.actionLog.length === 0) finishRun(data.status, data.message, data.actionLog);
+    else step();
   }
 
-  function finishRun(status, message, actionLog) {
+  function finishRun(status, message) {
     running = false;
     runBtn.disabled = false;
     langButtons.forEach((b) => (b.disabled = false));
     setStatus(status, message);
     if (status === 'success') {
-      progress.add(currentLevel.id);
-      saveProgress(progress);
+      progress.robot.add(currentLevel.id);
+      saveProgressAll(progress);
       const idx = LEVELS.findIndex((l) => l.id === currentLevel.id);
       nextLevelBtn.classList.toggle('hidden', idx >= LEVELS.length - 1);
-      if (idx >= LEVELS.length - 1) setStatus('success', message + ' 🎉 你已经完成所有关卡!');
+      if (idx >= LEVELS.length - 1) setStatus('success', message + ' 🎉 你已经完成机器人闯关的所有关卡!');
     }
   }
 
@@ -324,6 +369,237 @@
   nextLevelBtn.addEventListener('click', () => {
     const idx = LEVELS.findIndex((l) => l.id === currentLevel.id);
     if (idx >= 0 && idx < LEVELS.length - 1) openLevel(LEVELS[idx + 1]);
+    else showLevelSelect();
+  });
+
+  // ================================================================
+  // Web track (HTML/CSS/JS)
+  // ================================================================
+  const WEB_HELPERS_SRC = `
+    function ruleFor(sel){
+      var found=null;
+      Array.prototype.forEach.call(document.styleSheets, function(sheet){
+        var rules; try { rules = sheet.cssRules; } catch(e){ return; }
+        Array.prototype.forEach.call(rules||[], function(r){
+          if (r.selectorText) {
+            var sels = r.selectorText.split(',').map(function(s){ return s.trim(); });
+            if (sels.indexOf(sel) !== -1) found = r;
+          }
+        });
+      });
+      return found;
+    }
+    function mediaRuleFor(sel){
+      var found=null;
+      Array.prototype.forEach.call(document.styleSheets, function(sheet){
+        var rules; try { rules = sheet.cssRules; } catch(e){ return; }
+        Array.prototype.forEach.call(rules||[], function(r){
+          if (r.media && /max-width/.test(r.media.mediaText)) {
+            Array.prototype.forEach.call(r.cssRules||[], function(inner){
+              if (inner.selectorText) {
+                var sels = inner.selectorText.split(',').map(function(s){ return s.trim(); });
+                if (sels.indexOf(sel) !== -1) found = inner;
+              }
+            });
+          }
+        });
+      });
+      return found;
+    }
+  `;
+
+  let currentWebLevel = null;
+  let webBuffers = { html: '', css: '', js: '' };
+  let webActivePanel = 'html';
+  let webRunning = false;
+  let webRunTimeoutId = null;
+  let webRunToken = 0;
+  let currentWebFrameWindow = null;
+
+  function buildGradingScript(checks, token) {
+    const checksSrc = checks
+      .map((c) => `{ label: ${JSON.stringify(c.label)}, fn: function(){ ${c.test} } }`)
+      .join(',\n');
+    return `
+      (function(){
+        ${WEB_HELPERS_SRC}
+        var results = [];
+        var checks = [${checksSrc}];
+        checks.forEach(function(c){
+          var passed=false, err=null;
+          try { passed = !!c.fn(); } catch(e){ err = (e && e.message) ? e.message : String(e); }
+          results.push({ label: c.label, passed: passed, err: err });
+        });
+        try {
+          parent.postMessage({ type: 'codequest-web-result', token: ${token}, results: results, jsError: window.__cqError || null }, '*');
+        } catch(e) {}
+      })();
+    `;
+  }
+
+  function contentFor(level, buffers, key) {
+    return level.panels.includes(key) ? (buffers[key] || '') : ((level.fixed && level.fixed[key]) || '');
+  }
+
+  function buildWebDoc(level, buffers, token) {
+    const htmlContent = contentFor(level, buffers, 'html');
+    const cssContent = contentFor(level, buffers, 'css');
+    const jsContent = contentFor(level, buffers, 'js');
+    return `<!doctype html><html><head><meta charset="utf-8">
+<style>${cssContent}</style>
+</head><body>
+${htmlContent}
+<script>window.onerror=function(m){ window.__cqError = m; };</script>
+<script>${jsContent}</script>
+<script>${buildGradingScript(level.checks, token)}</script>
+</body></html>`;
+  }
+
+  function openWebLevel(level) {
+    currentWebLevel = level;
+    levelSelectScreen.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    webGameScreen.classList.remove('hidden');
+    const idx = WEB_LEVELS.findIndex((l) => l.id === level.id);
+    webLevelTitleEl.textContent = `关卡 ${idx + 1} · ${level.title}`;
+    webLevelDescEl.textContent = level.description;
+    webConceptTextEl.textContent = level.concept_text;
+    webHintBox.classList.add('hidden');
+    webHintBox.textContent = level.hint;
+    webNextLevelBtn.classList.add('hidden');
+    webChecklistEl.innerHTML = '';
+
+    webBuffers = { html: '', css: '', js: '' };
+    level.panels.forEach((key) => {
+      const saved = localStorage.getItem(webCodeKey(level.id, key));
+      webBuffers[key] = saved != null ? saved : (level.starter[key] || '');
+    });
+    webActivePanel = level.panels[0];
+    renderPanelTabs();
+    loadActivePanelIntoEditor();
+    runWebCode();
+  }
+
+  function renderPanelTabs() {
+    webPanelTabsEl.innerHTML = '';
+    currentWebLevel.panels.forEach((panel) => {
+      const btn = document.createElement('button');
+      btn.className = 'panel-tab' + (panel === webActivePanel ? ' active' : '');
+      btn.textContent = panel.toUpperCase();
+      btn.addEventListener('click', () => {
+        if (webRunning || panel === webActivePanel) return;
+        webActivePanel = panel;
+        loadActivePanelIntoEditor();
+        renderPanelTabs();
+      });
+      webPanelTabsEl.appendChild(btn);
+    });
+  }
+
+  function loadActivePanelIntoEditor() {
+    webEditor.value = webBuffers[webActivePanel] || '';
+    updateLineNumbersFor(webEditor, webLineNumbers);
+  }
+
+  wireEditor(webEditor, webLineNumbers, () => {
+    webBuffers[webActivePanel] = webEditor.value;
+    if (currentWebLevel) localStorage.setItem(webCodeKey(currentWebLevel.id, webActivePanel), webEditor.value);
+  });
+
+  webRestoreBtn.addEventListener('click', () => {
+    if (!currentWebLevel || webRunning) return;
+    if (!confirm('恢复当前标签页的初始代码?你写的内容会被覆盖。')) return;
+    const starter = (currentWebLevel.starter && currentWebLevel.starter[webActivePanel]) || '';
+    webBuffers[webActivePanel] = starter;
+    localStorage.setItem(webCodeKey(currentWebLevel.id, webActivePanel), starter);
+    loadActivePanelIntoEditor();
+  });
+
+  function runWebCode() {
+    if (webRunning || !currentWebLevel) return;
+    webRunning = true;
+    webRunBtn.disabled = true;
+    webNextLevelBtn.classList.add('hidden');
+    webChecklistEl.innerHTML = '';
+
+    const token = ++webRunToken;
+
+    // Replace the iframe with a fresh one so a hung previous run can't
+    // interfere, and so infinite-loop scripts from a past run are discarded.
+    const freshFrame = document.createElement('iframe');
+    freshFrame.id = 'web-preview';
+    freshFrame.className = 'web-preview';
+    freshFrame.setAttribute('sandbox', 'allow-scripts');
+    freshFrame.setAttribute('title', '预览');
+    webPreview.replaceWith(freshFrame);
+    webPreview = freshFrame;
+    currentWebFrameWindow = freshFrame.contentWindow;
+
+    webRunTimeoutId = setTimeout(() => {
+      if (token !== webRunToken) return;
+      finishWebRun([], null, '检测超时,可能是死循环或代码里有问题 (timed out waiting for a result).');
+    }, WEB_RUN_TIMEOUT);
+
+    freshFrame.srcdoc = buildWebDoc(currentWebLevel, webBuffers, token);
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'codequest-web-result') return;
+    if (e.data.token !== webRunToken) return;
+    if (e.source !== currentWebFrameWindow) return;
+    clearTimeout(webRunTimeoutId);
+    finishWebRun(e.data.results || [], e.data.jsError, null);
+  });
+
+  function renderChecklist(results, jsError, timeoutMessage) {
+    webChecklistEl.innerHTML = '';
+    if (timeoutMessage) {
+      const div = document.createElement('div');
+      div.className = 'check-item fail';
+      div.innerHTML = `<span class="mark">⏱️</span><span>${escapeHtml(timeoutMessage)}</span>`;
+      webChecklistEl.appendChild(div);
+      return;
+    }
+    results.forEach((r) => {
+      const div = document.createElement('div');
+      div.className = 'check-item ' + (r.passed ? 'pass' : 'fail');
+      const extra = r.err ? ` (运行出错: ${r.err})` : '';
+      div.innerHTML = `<span class="mark">${r.passed ? '✅' : '❌'}</span><span>${escapeHtml(r.label)}${escapeHtml(extra)}</span>`;
+      webChecklistEl.appendChild(div);
+    });
+    if (jsError) {
+      const div = document.createElement('div');
+      div.className = 'check-item fail';
+      div.innerHTML = `<span class="mark">⚠️</span><span>JS 报错: ${escapeHtml(jsError)}</span>`;
+      webChecklistEl.appendChild(div);
+    }
+    if (results.length > 0 && results.every((r) => r.passed)) {
+      const div = document.createElement('div');
+      div.className = 'check-item pass';
+      div.innerHTML = '<span class="mark">🎉</span><span>全部通过!过关了!</span>';
+      webChecklistEl.appendChild(div);
+    }
+  }
+
+  function finishWebRun(results, jsError, timeoutMessage) {
+    webRunning = false;
+    webRunBtn.disabled = false;
+    renderChecklist(results, jsError, timeoutMessage);
+    const allPass = !timeoutMessage && results.length > 0 && results.every((r) => r.passed);
+    if (allPass) {
+      progress.web.add(currentWebLevel.id);
+      saveProgressAll(progress);
+      const idx = WEB_LEVELS.findIndex((l) => l.id === currentWebLevel.id);
+      webNextLevelBtn.classList.toggle('hidden', idx >= WEB_LEVELS.length - 1);
+    }
+  }
+
+  webRunBtn.addEventListener('click', runWebCode);
+  webBackBtn.addEventListener('click', () => { if (!webRunning) showLevelSelect(); });
+  webHintBtn.addEventListener('click', () => webHintBox.classList.toggle('hidden'));
+  webNextLevelBtn.addEventListener('click', () => {
+    const idx = WEB_LEVELS.findIndex((l) => l.id === currentWebLevel.id);
+    if (idx >= 0 && idx < WEB_LEVELS.length - 1) openWebLevel(WEB_LEVELS[idx + 1]);
     else showLevelSelect();
   });
 

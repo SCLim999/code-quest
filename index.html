@@ -17,7 +17,11 @@
     <!-- ===================== LEVEL SELECT ===================== -->
     <section id="level-select-screen" class="card">
       <h2>选择关卡</h2>
-      <p>从关卡 1 开始,按顺序解锁。每一关都会介绍一个新的编程概念。</p>
+      <div class="lang-toggle track-tabs">
+        <button class="lang-btn track-tab active" data-track="robot">🤖 机器人闯关</button>
+        <button class="lang-btn track-tab" data-track="web">🌐 网页世界</button>
+      </div>
+      <p id="track-desc">从关卡 1 开始,按顺序解锁。每一关都会介绍一个新的编程概念。</p>
       <div id="level-grid" class="level-grid"></div>
     </section>
 
@@ -67,6 +71,47 @@
       </div>
     </section>
 
+    <!-- ===================== WEB GAME SCREEN ===================== -->
+    <section id="web-game-screen" class="hidden">
+      <div class="game-topbar">
+        <button id="web-back-btn" class="btn btn-ghost">← 返回关卡列表</button>
+        <h2 id="web-level-title"></h2>
+      </div>
+
+      <div class="game-body">
+        <div class="world-panel">
+          <div class="preview-frame-wrap">
+            <iframe id="web-preview" class="web-preview" sandbox="allow-scripts" title="预览"></iframe>
+          </div>
+          <div class="controls-row">
+            <button id="web-run-btn" class="btn btn-primary">▶ 运行 / 检查</button>
+          </div>
+          <div id="web-checklist" class="checklist"></div>
+        </div>
+
+        <div class="editor-panel">
+          <p id="web-level-desc" class="level-desc"></p>
+          <details class="concept-box">
+            <summary>💡 概念讲解</summary>
+            <div id="web-concept-text"></div>
+          </details>
+          <div id="web-panel-tabs" class="panel-tabs"></div>
+          <div class="editor-wrap">
+            <div id="web-line-numbers" class="line-numbers"></div>
+            <textarea id="web-code-editor" class="code-editor" spellcheck="false"></textarea>
+          </div>
+          <div class="editor-actions">
+            <div>
+              <button id="web-hint-btn" class="btn btn-ghost">🔎 提示</button>
+              <button id="web-restore-btn" class="btn btn-ghost">↺ 恢复初始代码</button>
+            </div>
+            <button id="web-next-level-btn" class="btn btn-success hidden">下一关 →</button>
+          </div>
+          <div id="web-hint-box" class="hint-box hidden"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="app-footer">
@@ -75,6 +120,7 @@
 
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
+  <script src="js/web-levels.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
