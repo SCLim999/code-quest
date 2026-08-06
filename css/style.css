@@ -92,8 +92,27 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   padding: 18px 20px;
 }
 #level-select-screen h2 { color: #1b3b2b; }
-.track-tabs { margin: 10px 0 14px; }
+.track-tabs { margin: 10px 0 14px; display: inline-flex; }
 .track-tab { border-radius: 20px; }
+.level-select-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.level-select-heading h2 { margin: 0; }
+
+.report-section { margin-bottom: 22px; }
+.report-section h3 { color: #1b3b2b; margin-bottom: 8px; }
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+}
+.report-table th, .report-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  font-size: .92rem;
+}
+.report-table th { background: #eef6ea; color: #1b3b2b; }
+.report-table tbody tr:hover { background: #f7f7f0; }
+.report-summary { margin-top: 8px; font-weight: 600; color: #2b4a3a; }
 .level-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -141,6 +160,17 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   margin-bottom: 12px;
 }
 .game-topbar h2 { margin: 0; color: #1b3b2b; font-size: 1.2rem; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.level-timer {
+  font-family: 'Consolas', 'Menlo', monospace;
+  font-weight: 700;
+  background: #fff3c4;
+  border: 1px solid #e0c96a;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: .9rem;
+  color: #6a4a00;
+}
 .lang-toggle { display: flex; gap: 6px; }
 .lang-btn {
   padding: 6px 14px;

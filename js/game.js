@@ -31,6 +31,81 @@
   }
   let progress = loadProgressAll();
 
+  // ---------- Per-level timing ----------
+  const STORAGE_TIME = 'codequest_time_v1'; // { robot: { [id]: seconds }, web: { [id]: seconds } } — first-completion time
+  const STORAGE_TIME_PROGRESS = 'codequest_time_inprogress_v1'; // same shape, for levels not yet completed
+
+  function loadTimeStore(key) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || 'null');
+      if (v) return { robot: v.robot || {}, web: v.web || {} };
+    } catch (e) { /* ignore */ }
+    return { robot: {}, web: {} };
+  }
+  function saveTimeStore(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+
+  let timeData = loadTimeStore(STORAGE_TIME);
+  let timeProgress = loadTimeStore(STORAGE_TIME_PROGRESS);
+
+  function formatTime(totalSeconds) {
+    const m = Math.floor(totalSeconds / 60);
+    const s = totalSeconds % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  let timerTrack = null;
+  let timerLevelId = null;
+  let timerStartedAt = null;
+  let timerBaseSeconds = 0;
+  let timerIntervalId = null;
+  let timerDisplayEl = null;
+
+  function currentElapsedSeconds() {
+    return timerBaseSeconds + Math.floor((Date.now() - timerStartedAt) / 1000);
+  }
+  function updateTimerDisplay() {
+    if (timerDisplayEl) timerDisplayEl.textContent = '⏱ ' + formatTime(currentElapsedSeconds());
+  }
+  function startLevelTimer(track, levelId, displayEl) {
+    stopTimerInterval();
+    timerTrack = track;
+    timerLevelId = levelId;
+    timerDisplayEl = displayEl;
+    timerStartedAt = Date.now();
+    const alreadyDone = timeData[track][levelId] != null;
+    timerBaseSeconds = alreadyDone ? 0 : (timeProgress[track][levelId] || 0);
+    updateTimerDisplay();
+    timerIntervalId = setInterval(updateTimerDisplay, 1000);
+  }
+  function stopTimerInterval() {
+    if (timerIntervalId) { clearInterval(timerIntervalId); timerIntervalId = null; }
+  }
+  // Called when leaving a level before it's completed — persist elapsed time so it resumes later.
+  function pauseLevelTimer() {
+    if (timerTrack == null) return;
+    if (timeData[timerTrack][timerLevelId] == null) {
+      timeProgress[timerTrack][timerLevelId] = currentElapsedSeconds();
+      saveTimeStore(STORAGE_TIME_PROGRESS, timeProgress);
+    }
+    stopTimerInterval();
+    timerTrack = null;
+  }
+  // Called on first successful completion — locks in the final time for this level.
+  function completeLevelTimer() {
+    if (timerTrack == null) return;
+    const track = timerTrack, id = timerLevelId;
+    if (timeData[track][id] == null) {
+      timeData[track][id] = currentElapsedSeconds();
+      saveTimeStore(STORAGE_TIME, timeData);
+    }
+    if (timeProgress[track][id] != null) {
+      delete timeProgress[track][id];
+      saveTimeStore(STORAGE_TIME_PROGRESS, timeProgress);
+    }
+    stopTimerInterval();
+    timerTrack = null;
+  }
+
   // ---------- Shared editor helpers ----------
   function updateLineNumbersFor(editorEl, lineNumbersEl) {
     const lines = editorEl.value.split('\n').length;
@@ -89,6 +164,7 @@
       webHintBox.textContent = tr(currentWebLevel.hint);
     }
     if (!levelSelectScreen.classList.contains('hidden')) renderLevelSelect();
+    if (!reportScreen.classList.contains('hidden')) renderReport();
   }
   uiLangButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -105,7 +181,13 @@
   const levelGridEl = document.getElementById('level-grid');
   const trackDescEl = document.getElementById('track-desc');
   const trackTabButtons = [...document.querySelectorAll('.track-tab')];
+  const reportBtn = document.getElementById('report-btn');
   let currentTrack = 'robot';
+
+  // ---------- DOM refs: report screen ----------
+  const reportScreen = document.getElementById('report-screen');
+  const reportBackBtn = document.getElementById('report-back-btn');
+  const reportBodyEl = document.getElementById('report-body');
 
   // ---------- DOM refs: robot game screen ----------
   const gameScreen = document.getElementById('game-screen');
@@ -125,6 +207,7 @@
   const hintBox = document.getElementById('hint-box');
   const nextLevelBtn = document.getElementById('next-level-btn');
   const langButtons = [...document.querySelectorAll('#game-screen .lang-btn')];
+  const levelTimerEl = document.getElementById('level-timer');
 
   // ---------- DOM refs: web game screen ----------
   const webGameScreen = document.getElementById('web-game-screen');
@@ -142,6 +225,7 @@
   const webHintBox = document.getElementById('web-hint-box');
   const webRestoreBtn = document.getElementById('web-restore-btn');
   const webNextLevelBtn = document.getElementById('web-next-level-btn');
+  const webLevelTimerEl = document.getElementById('web-level-timer');
 
   // ================================================================
   // Level select
@@ -177,8 +261,10 @@
   }
 
   function showLevelSelect() {
+    pauseLevelTimer();
     gameScreen.classList.add('hidden');
     webGameScreen.classList.add('hidden');
+    reportScreen.classList.add('hidden');
     levelSelectScreen.classList.remove('hidden');
     renderLevelSelect();
   }
@@ -191,6 +277,64 @@
       renderLevelSelect();
     });
   });
+
+  // ================================================================
+  // Progress report
+  // ================================================================
+  function renderReport() {
+    progress = loadProgressAll();
+    reportBodyEl.innerHTML = '';
+    [
+      ['robot', LEVELS, t('trackRobot')],
+      ['web', WEB_LEVELS, t('trackWeb')],
+    ].forEach(([track, levels, trackLabel]) => {
+      const doneSet = track === 'web' ? progress.web : progress.robot;
+      let totalSeconds = 0;
+      let completedCount = 0;
+      const rows = levels
+        .map((level, index) => {
+          const unlocked = index === 0 || doneSet.has(levels[index - 1].id);
+          const done = doneSet.has(level.id);
+          let statusText;
+          let seconds = null;
+          if (done) {
+            statusText = t('reportStatusDone');
+            seconds = timeData[track][level.id];
+            if (seconds != null) { totalSeconds += seconds; completedCount++; }
+          } else if (!unlocked) {
+            statusText = t('reportStatusLocked');
+          } else if (timeProgress[track][level.id] != null) {
+            statusText = t('reportStatusInProgress');
+            seconds = timeProgress[track][level.id];
+          } else {
+            statusText = t('reportStatusNotStarted');
+          }
+          const timeText = seconds != null ? formatTime(seconds) : t('reportNoTime');
+          return `<tr><td>${index + 1}</td><td>${escapeHtml(tr(level.title))}</td><td>${statusText}</td><td>${timeText}</td></tr>`;
+        })
+        .join('');
+      const section = document.createElement('div');
+      section.className = 'report-section';
+      section.innerHTML = `
+        <h3>${escapeHtml(trackLabel)}</h3>
+        <table class="report-table">
+          <thead><tr>
+            <th>${t('reportColLevel')}</th><th>${t('reportColTitle')}</th><th>${t('reportColStatus')}</th><th>${t('reportColTime')}</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="report-summary">${escapeHtml(t('reportSummary', completedCount, levels.length, formatTime(totalSeconds)))}</p>
+      `;
+      reportBodyEl.appendChild(section);
+    });
+  }
+
+  reportBtn.addEventListener('click', () => {
+    levelSelectScreen.classList.add('hidden');
+    reportScreen.classList.remove('hidden');
+    renderReport();
+  });
+  reportBackBtn.addEventListener('click', showLevelSelect);
 
   // ================================================================
   // Robot track
@@ -221,6 +365,7 @@
   }
 
   function openLevel(level) {
+    pauseLevelTimer();
     currentLevel = level;
     levelSelectScreen.classList.add('hidden');
     webGameScreen.classList.add('hidden');
@@ -234,6 +379,7 @@
     setLang(currentLang, true);
     buildWorld(level);
     setStatus('info', t('clickRunPrompt'));
+    startLevelTimer('robot', level.id, levelTimerEl);
   }
 
   function setLang(lang, silent) {
@@ -393,6 +539,7 @@
     langButtons.forEach((b) => (b.disabled = false));
     setStatus(status, message);
     if (status === 'success') {
+      completeLevelTimer();
       progress.robot.add(currentLevel.id);
       saveProgressAll(progress);
       const idx = LEVELS.findIndex((l) => l.id === currentLevel.id);
@@ -495,6 +642,7 @@ ${htmlContent}
   }
 
   function openWebLevel(level) {
+    pauseLevelTimer();
     currentWebLevel = level;
     levelSelectScreen.classList.add('hidden');
     gameScreen.classList.add('hidden');
@@ -516,6 +664,7 @@ ${htmlContent}
     renderPanelTabs();
     loadActivePanelIntoEditor();
     runWebCode();
+    startLevelTimer('web', level.id, webLevelTimerEl);
   }
 
   function renderPanelTabs() {
@@ -625,6 +774,7 @@ ${htmlContent}
     renderChecklist(results, jsError, timeoutMessage);
     const allPass = !timeoutMessage && results.length > 0 && results.every((r) => r.passed);
     if (allPass) {
+      completeLevelTimer();
       progress.web.add(currentWebLevel.id);
       saveProgressAll(progress);
       const idx = WEB_LEVELS.findIndex((l) => l.id === currentWebLevel.id);
@@ -642,6 +792,7 @@ ${htmlContent}
   });
 
   window.addEventListener('beforeunload', () => {
+    pauseLevelTimer();
     if (jsWorker) jsWorker.terminate();
     if (pyWorker) pyWorker.terminate();
   });

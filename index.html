@@ -20,7 +20,10 @@
 
     <!-- ===================== LEVEL SELECT ===================== -->
     <section id="level-select-screen" class="card">
-      <h2 data-i18n="selectLevel"></h2>
+      <div class="level-select-heading">
+        <h2 data-i18n="selectLevel"></h2>
+        <button id="report-btn" class="btn btn-ghost" data-i18n="reportButton"></button>
+      </div>
       <div class="lang-toggle track-tabs">
         <button class="lang-btn track-tab active" data-track="robot" data-i18n="trackRobot"></button>
         <button class="lang-btn track-tab" data-track="web" data-i18n="trackWeb"></button>
@@ -29,14 +32,27 @@
       <div id="level-grid" class="level-grid"></div>
     </section>
 
+    <!-- ===================== REPORT SCREEN ===================== -->
+    <section id="report-screen" class="hidden card">
+      <div class="game-topbar">
+        <button id="report-back-btn" class="btn btn-ghost" data-i18n="reportBack"></button>
+        <h2 data-i18n="reportTitle"></h2>
+        <span></span>
+      </div>
+      <div id="report-body"></div>
+    </section>
+
     <!-- ===================== GAME SCREEN ===================== -->
     <section id="game-screen" class="hidden">
       <div class="game-topbar">
         <button id="back-to-levels-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
         <h2 id="level-title"></h2>
-        <div class="lang-toggle">
-          <button class="lang-btn active" data-lang="javascript">JavaScript</button>
-          <button class="lang-btn" data-lang="python">Python</button>
+        <div class="topbar-right">
+          <span id="level-timer" class="level-timer">⏱ 00:00</span>
+          <div class="lang-toggle">
+            <button class="lang-btn active" data-lang="javascript">JavaScript</button>
+            <button class="lang-btn" data-lang="python">Python</button>
+          </div>
         </div>
       </div>
 
@@ -80,6 +96,9 @@
       <div class="game-topbar">
         <button id="web-back-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
         <h2 id="web-level-title"></h2>
+        <div class="topbar-right">
+          <span id="web-level-timer" class="level-timer">⏱ 00:00</span>
+        </div>
       </div>
 
       <div class="game-body">
