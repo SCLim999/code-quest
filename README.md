@@ -1,0 +1,83 @@
+# Code Quest — 玩着学编程
+
+一个浏览器里的「机器人闯关」编程学习游戏,灵感来自 Human Resource Machine /
+CodeCombat 那种沙盒式解谜:你写**真正的 JavaScript 或 Python 代码**,操控一个
+机器人在网格世界里移动、转弯、捡水晶,一关一关地学会顺序执行、循环、条件判断、
+函数等编程概念。纯静态网页,不需要服务器,也不会把代码上传到任何地方。
+
+## 玩法
+
+- 每一关是一个小网格地图:`#` 墙、`.` 地板、`💎` 水晶(必须全部捡起)、`🏁` 终点。
+- 在右侧编辑器里写代码,调用机器人可以理解的指令:
+
+  | JavaScript | Python | 作用 |
+  |---|---|---|
+  | `moveForward()` | `move_forward()` | 向前走一格,撞墙会失败 |
+  | `turnLeft()` / `turnRight()` | `turn_left()` / `turn_right()` | 原地转 90 度 |
+  | `isWallAhead()` | `is_wall_ahead()` | 前方是墙吗?(不消耗步数) |
+  | `isItemHere()` | `is_item_here()` | 脚下有水晶吗?(不消耗步数) |
+  | `pickUp()` | `pick_up()` | 捡起脚下的水晶 |
+  | `itemsLeft()` | `items_left()` | 地图上还剩几颗水晶 |
+
+- 点击「运行」,代码会先在后台完整模拟一遍,然后把机器人的动作像动画一样播放
+  出来,速度可调。全部水晶捡完 + 站在终点旗子上才算过关。
+- 关卡按顺序解锁,进度保存在浏览器 `localStorage` 里(换设备/清缓存会重置)。
+- 10 个关卡循序介绍:顺序执行 → 转弯 → 调用函数(pickUp）→ for 循环 → 循环里
+  做多件事 → if / while + 感知(isWallAhead）→ 组合转弯 → 自定义函数 → 循环 +
+  条件(isItemHere) → 综合挑战。
+
+## 文件结构
+
+```
+index.html          页面结构
+css/style.css        样式
+js/engine.js          纯逻辑引擎(网格模拟,无 DOM 依赖),主线程和 Worker 都会加载
+js/levels.js          10 个关卡定义(地图、起始代码、提示、概念讲解)
+js/js-worker.js        在独立 Worker 里执行学生的 JavaScript
+js/py-worker.js        在独立 Worker 里通过 Pyodide 执行学生的 Python
+js/game.js            页面逻辑:关卡选择、渲染世界、动画回放、进度保存
+```
+
+## 关于死循环保护
+
+学生写的代码在**独立的 Web Worker** 里运行,不会卡住页面主线程:
+
+- JavaScript:调用一次机器人指令算一步,超过步数上限(默认 400)会主动停止并
+  提示「可能是死循环」;另外主线程还设置了执行超时(4 秒),超时会
+  `worker.terminate()` 强制结束,这对纯 CPU 死循环(例如 `while(true){}`,完全
+  不调用任何机器人指令)也有效。
+- Python:同样的步数上限 + 超时终止机制,只是 Python 环境(Pyodide)首次加载
+  需要下载 ~10MB 的 WASM 运行时,所以第一次运行的超时时间更长(45 秒),需要
+  联网;加载后会被这个 Worker 缓存,后续运行会快很多。
+
+## 本地运行 / 部署
+
+⚠️ **不能直接双击打开 `index.html`**——这个游戏用到 Web Worker
+(`new Worker(...)` + `importScripts`),浏览器在 `file://` 协议下会拒绝创建
+Worker。必须用一个简单的静态服务器:
+
+```bash
+# 任选一种
+python3 -m http.server 8000
+# 或
+npx serve .
+```
+
+然后打开 `http://localhost:8000`。
+
+**部署给学生玩:** 直接推到 GitHub Pages、Netlify 或任何静态网站托管都可以——
+它们本身就是走 http(s),不会有上面的限制。Python 模式需要学生的浏览器能访问
+`cdn.jsdelivr.net`(Pyodide 的 CDN)。
+
+## 增加新关卡
+
+打开 `js/levels.js`,在 `LEVELS` 数组里新增一个对象:
+
+- `grid`:字符串数组,每个字符是 `#`(墙)/`.`(地板)/`*`(水晶)/`G`(终点)。
+- `start`:`{ x, y, dir }`,`dir` 是 0=North 1=East 2=South 3=West。
+- `starter.javascript` / `starter.python`:进入关卡时编辑器里的初始代码。
+- `description` / `concept_text` / `hint`:关卡说明、概念讲解、提示文字。
+- 可选 `maxSteps`:覆盖默认的 400 步上限(循环很多的关卡可以调大)。
+
+引擎(`engine.js`)是纯逻辑、不依赖 DOM,建议新关卡设计好之后先用 Node 跑一下
+参考解法,确认地图真的可以走通(仓库开发时就是这样验证全部 10 关的)。
