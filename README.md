@@ -1,5 +1,11 @@
 # Code Quest — 玩着学编程
 
+> ⚠️ **免责声明 / Disclaimer**:本项目仅供教育用途,旨在帮助学生学习编程基础
+> 知识,不作其他商业或专业用途。This project is for educational purposes
+> only, intended to help students learn programming fundamentals — it is not
+> intended for any other commercial or professional use. 页面底部也会显示这段
+> 声明。
+
 一个浏览器里的编程学习游戏,纯静态网页,不需要服务器,也不会把代码上传到任何
 地方。有两个关卡系列:
 
