@@ -17,6 +17,7 @@ const QUIZ_LEVELS = [
       zh: '浏览器是用来访问、搜索、和互联网内容互动的软件。它有地址栏(输网址)、前进/后退/刷新按钮,还有显示网页内容的空间。',
       en: 'A browser is software used to access, search, and interact with content on the Internet. It has an address bar (for URLs), back/forward/reload buttons, and a space to display page content.',
     },
+    demo: '<div class="concept-demo"><div class="demo-browser"><div class="demo-browser-bar"><span class="demo-bpart step-1">◀ ▶ ⟳</span><span class="demo-bpart step-2 demo-browser-url">example.com</span></div><div class="demo-bpart step-3 demo-browser-body">🌐</div></div></div>',
     question: {
       zh: '网页浏览器(比如 Chrome、Safari)最主要的作用是什么?',
       en: 'What is the main purpose of a web browser (like Chrome or Safari)?',
@@ -68,6 +69,7 @@ const QUIZ_LEVELS = [
       zh: 'HTTP 是浏览器和网页服务器之间沟通用的「网络语言」。浏览器想看一个网页时,会发一个 GET 请求,问服务器:「请把这个网址对应的网页内容给我。」',
       en: 'HTTP is the "networking language" browsers and web servers use to talk to each other. When a browser wants to view a page, it sends a GET request asking the server to return that page’s content.',
     },
+    demo: '<div class="concept-demo"><div class="demo-reqres"><div class="demo-node">🌐<br>Browser</div><div class="demo-reqres-mid"><span class="demo-arrow-label demo-req">GET →</span><span class="demo-arrow-label demo-res">← HTML</span></div><div class="demo-node">🖥️<br>Server</div></div></div>',
     question: {
       zh: '浏览器想读取(而不是提交表单)一个网页时,通常发送哪种 HTTP 请求?',
       en: 'When a browser wants to read (not submit a form to) a webpage, what kind of HTTP request does it typically send?',
@@ -93,6 +95,7 @@ const QUIZ_LEVELS = [
       zh: 'HTML(超文本标记语言)是构成网页内容和结构的代码。浏览器收到服务器传回的 HTML 后,会把它解析成一棵「文档树」(DOM),再画到屏幕上。',
       en: 'HTML (Hypertext Markup Language) is the code that makes up a webpage’s content and structure. After the browser receives HTML from the server, it parses it into a "document tree" (the DOM) and paints it on screen.',
     },
+    demo: '<div class="concept-demo"><div class="demo-html-toggle"><div class="demo-toggle-view demo-toggle-code">&lt;h1&gt;Hi!&lt;/h1&gt;<br>&lt;p&gt;Welcome&lt;/p&gt;</div><div class="demo-toggle-view demo-toggle-rendered"><strong>Hi!</strong><br>Welcome</div></div></div>',
     question: {
       zh: '构成一个网页的内容和结构、由浏览器解析显示的代码语言是什么?',
       en: 'Which language makes up a webpage’s content and structure, and gets parsed and displayed by the browser?',
@@ -144,6 +147,7 @@ const QUIZ_LEVELS = [
       zh: '浏览器拿到 HTML 后,会用 DOM(文档对象模型)把整个页面重建成一棵「树」——最外层是 <html>,里面一层层套着其他标签。如果页面还有 CSS,浏览器会再套一层 CSSOM 来决定怎么上色排版。',
       en: 'After getting the HTML, the browser rebuilds the whole page as a tree using the DOM (Document Object Model) — the outermost node is <html>, with other tags nested inside. If the page has CSS, the browser also builds a CSSOM to work out how everything should look.',
     },
+    demo: '<div class="concept-demo"><div class="demo-tree"><div class="demo-node step-1">&lt;html&gt;</div><div class="demo-tree-children"><div class="demo-node small step-2">&lt;head&gt;</div><div class="demo-node small step-3">&lt;body&gt;</div></div></div></div>',
     question: {
       zh: '浏览器用来表示 HTML 页面结构的那个「树状模型」叫什么?',
       en: 'What’s the name of the "tree" the browser uses to represent an HTML page’s structure?',
@@ -194,6 +198,7 @@ const QUIZ_LEVELS = [
       zh: '可以把网址想象成一个文件路径。网页服务器收到浏览器的 GET 请求后,会去自己的文件夹里找对应的文件——找到了就送回去,找不到就返回一个 404(「文件找不到」)错误。',
       en: 'You can think of a URL as a file path. When a web server gets a browser’s GET request, it looks in its own folders for the matching file — if it finds it, it sends it back; if not, it returns a 404 ("file not found") error.',
     },
+    demo: '<div class="concept-demo"><div class="demo-filesearch"><div class="demo-node small">📁</div><div class="demo-arrow">→</div><div class="demo-filesearch-result"><span class="demo-fb-bad">❌ 404</span><span class="demo-fb-good">✅ OK</span></div></div></div>',
     question: {
       zh: '如果网页服务器找不到你请求的那个文件,通常会返回什么?',
       en: 'If a web server can’t find the file you requested, what does it typically return?',
@@ -245,6 +250,7 @@ const QUIZ_LEVELS = [
       zh: '「技术栈(technology stack)」是完成一件事从头到尾要用到的所有软件——比如 HTML/CSS/JS 加上网页服务器、数据库。全栈开发者能同时处理前端和后端,通常还会用版本控制软件(比如 Git)来管理团队一起改代码的过程。',
       en: 'A "technology stack" is the full list of software needed to get something done end to end — e.g. HTML/CSS/JS plus a web server and a database. A full stack developer can work across front-end and back-end, and typically uses version-control software (like Git) to manage a team changing code together.',
     },
+    demo: '<div class="concept-demo"><div class="demo-stack"><div class="demo-stack-layer step-1">🎨 Front-end</div><div class="demo-stack-layer step-2">⚙️ Back-end</div><div class="demo-stack-layer step-3">🗄️ Database</div><div class="demo-stack-layer step-4">📚 Version Control</div></div></div>',
     question: {
       zh: '「全栈开发者(full stack developer)」是指?',
       en: 'What is a "full stack developer"?',

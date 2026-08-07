@@ -169,6 +169,7 @@
     }
     if (!levelSelectScreen.classList.contains('hidden')) renderLevelSelect();
     if (!reportScreen.classList.contains('hidden')) renderReport();
+    if (!wikiScreen.classList.contains('hidden')) renderWiki();
   }
   uiLangButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -186,7 +187,13 @@
   const trackDescEl = document.getElementById('track-desc');
   const trackTabButtons = [...document.querySelectorAll('.track-tab')];
   const reportBtn = document.getElementById('report-btn');
+  const wikiBtn = document.getElementById('wiki-btn');
   let currentTrack = 'robot';
+
+  // ---------- DOM refs: wiki / illustrated guide ----------
+  const wikiScreen = document.getElementById('wiki-screen');
+  const wikiBackBtn = document.getElementById('wiki-back-btn');
+  const wikiBodyEl = document.getElementById('wiki-body');
 
   // ---------- DOM refs: report screen ----------
   const reportScreen = document.getElementById('report-screen');
@@ -291,6 +298,7 @@
     webGameScreen.classList.add('hidden');
     quizGameScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
+    wikiScreen.classList.add('hidden');
     levelSelectScreen.classList.remove('hidden');
     renderLevelSelect();
   }
@@ -303,6 +311,29 @@
       renderLevelSelect();
     });
   });
+
+  // ================================================================
+  // Wiki / illustrated guide
+  // ================================================================
+  function renderWiki() {
+    wikiBodyEl.innerHTML = '';
+    QUIZ_LEVELS.forEach((level) => {
+      const section = document.createElement('div');
+      section.className = 'wiki-section';
+      section.innerHTML = `
+        <h3>${escapeHtml(tr(level.concept))}</h3>
+        <p>${escapeHtml(tr(level.concept_text))}</p>
+        ${level.demo ? `<div class="concept-demo-wrap">${level.demo}</div>` : ''}
+      `;
+      wikiBodyEl.appendChild(section);
+    });
+  }
+  wikiBtn.addEventListener('click', () => {
+    levelSelectScreen.classList.add('hidden');
+    wikiScreen.classList.remove('hidden');
+    renderWiki();
+  });
+  wikiBackBtn.addEventListener('click', showLevelSelect);
 
   // ================================================================
   // Progress report
