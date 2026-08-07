@@ -13,21 +13,21 @@
   const RUN_TIMEOUT_PY_WARM = 8000;
   const WEB_RUN_TIMEOUT = 3000;
 
-  // ---------- Progress (shared by both tracks) ----------
+  // ---------- Progress (shared by all tracks) ----------
   function loadProgressAll() {
     try {
       const v2 = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || 'null');
-      if (v2) return { robot: new Set(v2.robot || []), web: new Set(v2.web || []) };
+      if (v2) return { robot: new Set(v2.robot || []), web: new Set(v2.web || []), quiz: new Set(v2.quiz || []) };
     } catch (e) { /* fall through to migration */ }
     try {
       const v1 = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_V1) || '[]');
-      return { robot: new Set(v1), web: new Set() };
+      return { robot: new Set(v1), web: new Set(), quiz: new Set() };
     } catch (e) {
-      return { robot: new Set(), web: new Set() };
+      return { robot: new Set(), web: new Set(), quiz: new Set() };
     }
   }
   function saveProgressAll(p) {
-    localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ robot: [...p.robot], web: [...p.web] }));
+    localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ robot: [...p.robot], web: [...p.web], quiz: [...p.quiz] }));
   }
   let progress = loadProgressAll();
 
@@ -38,9 +38,9 @@
   function loadTimeStore(key) {
     try {
       const v = JSON.parse(localStorage.getItem(key) || 'null');
-      if (v) return { robot: v.robot || {}, web: v.web || {} };
+      if (v) return { robot: v.robot || {}, web: v.web || {}, quiz: v.quiz || {} };
     } catch (e) { /* ignore */ }
-    return { robot: {}, web: {} };
+    return { robot: {}, web: {}, quiz: {} };
   }
   function saveTimeStore(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
 
@@ -164,6 +164,9 @@
       webConceptTextEl.textContent = tr(currentWebLevel.concept_text);
       webHintBox.textContent = tr(currentWebLevel.hint);
     }
+    if (currentQuizLevel && !quizGameScreen.classList.contains('hidden')) {
+      renderQuizLevelContent(currentQuizLevel);
+    }
     if (!levelSelectScreen.classList.contains('hidden')) renderLevelSelect();
     if (!reportScreen.classList.contains('hidden')) renderReport();
   }
@@ -231,17 +234,34 @@
   const webNextLevelBtn = document.getElementById('web-next-level-btn');
   const webLevelTimerEl = document.getElementById('web-level-timer');
 
+  // ---------- DOM refs: quiz game screen ----------
+  const quizGameScreen = document.getElementById('quiz-game-screen');
+  const quizBackBtn = document.getElementById('quiz-back-btn');
+  const quizLevelTitleEl = document.getElementById('quiz-level-title');
+  const quizConceptTextEl = document.getElementById('quiz-concept-text');
+  const quizConceptDemoEl = document.getElementById('quiz-concept-demo');
+  const quizQuestionEl = document.getElementById('quiz-question');
+  const quizOptionsEl = document.getElementById('quiz-options');
+  const quizFeedbackEl = document.getElementById('quiz-feedback');
+  const quizRetryBtn = document.getElementById('quiz-retry-btn');
+  const quizNextLevelBtn = document.getElementById('quiz-next-level-btn');
+  const quizLevelTimerEl = document.getElementById('quiz-level-timer');
+
+  const TRACKS = { robot: LEVELS, web: WEB_LEVELS, quiz: QUIZ_LEVELS };
+  function levelsFor(track) { return TRACKS[track] || LEVELS; }
+  function progressSetFor(track) { return progress[track] || progress.robot; }
+
   // ================================================================
   // Level select
   // ================================================================
   function updateTrackDesc() {
-    trackDescEl.textContent = t(currentTrack === 'web' ? 'trackDescWeb' : 'trackDescRobot');
+    trackDescEl.textContent = t(currentTrack === 'web' ? 'trackDescWeb' : currentTrack === 'quiz' ? 'trackDescQuiz' : 'trackDescRobot');
   }
 
   function renderLevelSelect() {
     progress = loadProgressAll();
-    const levels = currentTrack === 'web' ? WEB_LEVELS : LEVELS;
-    const doneSet = currentTrack === 'web' ? progress.web : progress.robot;
+    const levels = levelsFor(currentTrack);
+    const doneSet = progressSetFor(currentTrack);
     levelGridEl.innerHTML = '';
     levels.forEach((level, index) => {
       const unlocked = index === 0 || doneSet.has(levels[index - 1].id);
@@ -258,6 +278,7 @@
       card.addEventListener('click', () => {
         if (!unlocked) return;
         if (currentTrack === 'web') openWebLevel(level);
+        else if (currentTrack === 'quiz') openQuizLevel(level);
         else openLevel(level);
       });
       levelGridEl.appendChild(card);
@@ -268,6 +289,7 @@
     pauseLevelTimer();
     gameScreen.classList.add('hidden');
     webGameScreen.classList.add('hidden');
+    quizGameScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
     levelSelectScreen.classList.remove('hidden');
     renderLevelSelect();
@@ -291,8 +313,9 @@
     [
       ['robot', LEVELS, t('trackRobot')],
       ['web', WEB_LEVELS, t('trackWeb')],
+      ['quiz', QUIZ_LEVELS, t('trackQuiz')],
     ].forEach(([track, levels, trackLabel]) => {
-      const doneSet = track === 'web' ? progress.web : progress.robot;
+      const doneSet = progressSetFor(track);
       let totalSeconds = 0;
       let completedCount = 0;
       const rows = levels
@@ -804,6 +827,102 @@ ${htmlContent}
   webNextLevelBtn.addEventListener('click', () => {
     const idx = WEB_LEVELS.findIndex((l) => l.id === currentWebLevel.id);
     if (idx >= 0 && idx < WEB_LEVELS.length - 1) openWebLevel(WEB_LEVELS[idx + 1]);
+    else showLevelSelect();
+  });
+
+  // ================================================================
+  // Quiz track (How the Web Works)
+  // ================================================================
+  let currentQuizLevel = null;
+  let quizAnswered = false;
+
+  function openQuizLevel(level) {
+    pauseLevelTimer();
+    currentQuizLevel = level;
+    levelSelectScreen.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    webGameScreen.classList.add('hidden');
+    quizGameScreen.classList.remove('hidden');
+    renderQuizLevelContent(level);
+    startLevelTimer('quiz', level.id, quizLevelTimerEl);
+  }
+
+  // Renders a level's question fresh, or — if it was already completed
+  // earlier — shows it already answered correctly (used both when opening
+  // a level and when the UI language changes mid-level).
+  function renderQuizLevelContent(level) {
+    quizLevelTitleEl.textContent = levelHeading(QUIZ_LEVELS, level);
+    quizConceptTextEl.textContent = tr(level.concept_text);
+    quizConceptDemoEl.innerHTML = level.demo || '';
+    quizQuestionEl.textContent = tr(level.question);
+    renderQuizOptions(level);
+
+    const idx = QUIZ_LEVELS.findIndex((l) => l.id === level.id);
+    if (progress.quiz.has(level.id)) {
+      quizAnswered = true;
+      const buttons = [...quizOptionsEl.children];
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === level.correctIndex) b.classList.add('correct');
+      });
+      quizFeedbackEl.className = 'quiz-feedback pass';
+      quizFeedbackEl.textContent = '✅ ' + tr(level.explanation);
+      quizFeedbackEl.classList.remove('hidden');
+      quizRetryBtn.classList.add('hidden');
+      quizNextLevelBtn.classList.toggle('hidden', idx >= QUIZ_LEVELS.length - 1);
+    } else {
+      quizAnswered = false;
+      quizFeedbackEl.classList.add('hidden');
+      quizRetryBtn.classList.add('hidden');
+      quizNextLevelBtn.classList.add('hidden');
+    }
+  }
+
+  function renderQuizOptions(level) {
+    quizOptionsEl.innerHTML = '';
+    level.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-option';
+      btn.textContent = tr(opt);
+      btn.addEventListener('click', () => selectQuizOption(idx));
+      quizOptionsEl.appendChild(btn);
+    });
+  }
+
+  function selectQuizOption(idx) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+    const correct = idx === currentQuizLevel.correctIndex;
+    [...quizOptionsEl.children].forEach((b, i) => {
+      b.disabled = true;
+      if (i === currentQuizLevel.correctIndex) b.classList.add('correct');
+      else if (i === idx) b.classList.add('incorrect');
+    });
+    quizFeedbackEl.className = 'quiz-feedback ' + (correct ? 'pass' : 'fail');
+    quizFeedbackEl.textContent = (correct ? '✅ ' : '❌ ') + tr(currentQuizLevel.explanation);
+    quizFeedbackEl.classList.remove('hidden');
+
+    if (correct) {
+      completeLevelTimer();
+      progress.quiz.add(currentQuizLevel.id);
+      saveProgressAll(progress);
+      const idx2 = QUIZ_LEVELS.findIndex((l) => l.id === currentQuizLevel.id);
+      quizNextLevelBtn.classList.toggle('hidden', idx2 >= QUIZ_LEVELS.length - 1);
+    } else {
+      quizRetryBtn.classList.remove('hidden');
+    }
+  }
+
+  quizRetryBtn.addEventListener('click', () => {
+    quizAnswered = false;
+    quizFeedbackEl.classList.add('hidden');
+    quizRetryBtn.classList.add('hidden');
+    renderQuizOptions(currentQuizLevel);
+  });
+  quizBackBtn.addEventListener('click', showLevelSelect);
+  quizNextLevelBtn.addEventListener('click', () => {
+    const idx = QUIZ_LEVELS.findIndex((l) => l.id === currentQuizLevel.id);
+    if (idx >= 0 && idx < QUIZ_LEVELS.length - 1) openQuizLevel(QUIZ_LEVELS[idx + 1]);
     else showLevelSelect();
   });
 

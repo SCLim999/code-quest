@@ -27,6 +27,7 @@
       <div class="lang-toggle track-tabs">
         <button class="lang-btn track-tab active" data-track="robot" data-i18n="trackRobot"></button>
         <button class="lang-btn track-tab" data-track="web" data-i18n="trackWeb"></button>
+        <button class="lang-btn track-tab" data-track="quiz" data-i18n="trackQuiz"></button>
       </div>
       <p id="track-desc"></p>
       <div id="level-grid" class="level-grid"></div>
@@ -137,6 +138,34 @@
       </div>
     </section>
 
+    <!-- ===================== QUIZ GAME SCREEN ===================== -->
+    <section id="quiz-game-screen" class="hidden">
+      <div class="game-topbar">
+        <button id="quiz-back-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
+        <h2 id="quiz-level-title"></h2>
+        <div class="topbar-right">
+          <span id="quiz-level-timer" class="level-timer">⏱ 00:00</span>
+        </div>
+      </div>
+
+      <div class="card quiz-card">
+        <details class="concept-box">
+          <summary data-i18n="conceptHeading"></summary>
+          <div id="quiz-concept-text"></div>
+          <div id="quiz-concept-demo" class="concept-demo-wrap"></div>
+        </details>
+        <div class="quiz-question-box">
+          <p id="quiz-question" class="quiz-question"></p>
+          <div id="quiz-options" class="quiz-options"></div>
+          <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+        </div>
+        <div class="editor-actions">
+          <button id="quiz-retry-btn" class="btn btn-ghost hidden" data-i18n="quizRetry"></button>
+          <button id="quiz-next-level-btn" class="btn btn-success hidden" data-i18n="nextLevel"></button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="app-footer">
@@ -148,6 +177,7 @@
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/web-levels.js"></script>
+  <script src="js/quiz-levels.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
