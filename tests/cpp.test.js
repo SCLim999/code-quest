@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
-const { cppToJs, jsStarterToCpp } = require('../js/cpp.js');
+const { cppToJs } = require('../js/cpp.js');
 const { createRunState, createApi, finalizeRun } = require('../js/engine.js');
 const LEVELS = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/levels.js'), 'utf8') + ';LEVELS');
 
@@ -27,16 +27,16 @@ assert.doesNotMatch(js, /#include|using namespace|void go/);
 assert.match(cppToJs('void walk(const int n, bool b)\n{'), /^function walk\(n, b\)\n\{$/);
 assert.strictEqual(cppToJs('if (isItemHere()) pickUp();'), 'if (isItemHere()) pickUp();');
 
-// Every derived C++ starter must translate to valid JS.
-LEVELS.forEach((l) => {
-  ['zh', 'en'].forEach((ui) => new Function(cppToJs(jsStarterToCpp(l.starter.javascript[ui]))));
-});
-assert.match(jsStarterToCpp('function f(n) {\nfor (let i = 0; i < n; i++) {}'), /void f\(int n\) \{\nfor \(int i = 0;/);
+// Every C++ starter must translate to valid JS.
+LEVELS.forEach((l) => ['zh', 'en'].forEach((ui) => {
+  assert.doesNotMatch(l.starter.cpp[ui].replace(/\/\/.*/g, ''), /\bfunction\b|\blet\b/, `level ${l.id} starter is not C++`);
+  new Function(cppToJs(l.starter.cpp[ui]));
+}));
 
 // Real C++-style solutions clear real levels.
 assert.strictEqual(runCpp(4, 'for (int i = 0; i < 9; i++) {\n  moveForward();\n}'), 'success');
 assert.strictEqual(runCpp(6, 'while (!isWallAhead()) moveForward();\nturnRight();\nwhile (!isWallAhead()) moveForward();'), 'success');
-assert.strictEqual(runCpp(8, jsStarterToCpp(LEVELS[7].starter.javascript.en)), 'success');
+assert.strictEqual(runCpp(8, LEVELS[7].starter.cpp.en), 'success');
 assert.strictEqual(runCpp(10, `#include <iostream>
 using namespace std;
 

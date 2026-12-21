@@ -34,12 +34,4 @@ function cppToJs(src) {
   return out.join('\n');
 }
 
-// Turn a level's JavaScript starter into the C++-style starter.
-function jsStarterToCpp(js) {
-  return js
-    .replace(/\blet\s+/g, 'int ')
-    .replace(/\bfunction\s+(\w+)\s*\(([^)]*)\)/g, (_, name, params) =>
-      `void ${name}(${params.trim() ? params.split(',').map((p) => 'int ' + p.trim()).join(', ') : ''})`);
-}
-
-if (typeof module !== 'undefined') module.exports = { cppToJs, jsStarterToCpp };
+if (typeof module !== 'undefined') module.exports = { cppToJs };

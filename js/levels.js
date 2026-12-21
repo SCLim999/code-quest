@@ -24,13 +24,9 @@ const LEVELS = [
       en: 'The flag is 3 cells to the right. Try writing moveForward(); three times.',
     },
     starter: {
-      javascript: {
+      cpp: {
         zh: '// 让机器人走到旗子(G)那里\nmoveForward();\n',
         en: '// Get the robot to the flag (G)\nmoveForward();\n',
-      },
-      python: {
-        zh: '# 让机器人走到旗子(G)那里\nmove_forward()\n',
-        en: '# Get the robot to the flag (G)\nmove_forward()\n',
       },
     },
   },
@@ -53,13 +49,9 @@ const LEVELS = [
       en: 'Move forward twice, call turnRight(), then move forward twice more.',
     },
     starter: {
-      javascript: {
+      cpp: {
         zh: '// 先走到转角,再 turnRight(),然后继续走\nmoveForward();\n',
         en: '// Walk to the corner, call turnRight(), then keep going\nmoveForward();\n',
-      },
-      python: {
-        zh: '# 先走到转角,再 turn_right(),然后继续走\nmove_forward()\n',
-        en: '# Walk to the corner, call turn_right(), then keep going\nmove_forward()\n',
       },
     },
   },
@@ -82,13 +74,9 @@ const LEVELS = [
       en: 'Move forward once onto the gem, call pickUp(), then move forward twice more to the flag.',
     },
     starter: {
-      javascript: {
+      cpp: {
         zh: '// 走到水晶那里,pickUp(),再走到旗子\nmoveForward();\n',
         en: '// Walk to the gem, pickUp(), then walk to the flag\nmoveForward();\n',
-      },
-      python: {
-        zh: '# 走到水晶那里,pick_up(),再走到旗子\nmove_forward()\n',
-        en: '# Walk to the gem, pick_up(), then walk to the flag\nmove_forward()\n',
       },
     },
   },
@@ -103,21 +91,17 @@ const LEVELS = [
       en: 'This corridor is long. Don’t write moveForward() nine times — use a loop instead!',
     },
     concept_text: {
-      zh: 'JavaScript: for (let i = 0; i < 9; i++) { moveForward(); }\nPython: for i in range(9): move_forward()',
-      en: 'JavaScript: for (let i = 0; i < 9; i++) { moveForward(); }\nPython: for i in range(9): move_forward()',
+      zh: 'C++: for (int i = 0; i < 9; i++) { moveForward(); }',
+      en: 'C++: for (int i = 0; i < 9; i++) { moveForward(); }',
     },
     hint: {
       zh: '用一个循环重复调用 moveForward() 9 次。',
       en: 'Use a loop to call moveForward() nine times.',
     },
     starter: {
-      javascript: {
-        zh: '// 用 for 循环走到旗子,不要写 9 行 moveForward()\nfor (let i = 0; i < 9; i++) {\n  moveForward();\n}\n',
-        en: '// Use a for loop to reach the flag — don\'t write 9 lines of moveForward()\nfor (let i = 0; i < 9; i++) {\n  moveForward();\n}\n',
-      },
-      python: {
-        zh: '# 用 for 循环走到旗子,不要写 9 行 move_forward()\nfor i in range(9):\n    move_forward()\n',
-        en: '# Use a for loop to reach the flag — don\'t write 9 lines of move_forward()\nfor i in range(9):\n    move_forward()\n',
+      cpp: {
+        zh: '// 用 for 循环走到旗子,不要写 9 行 moveForward()\nfor (int i = 0; i < 9; i++) {\n  moveForward();\n}\n',
+        en: '// Use a for loop to reach the flag — don\'t write 9 lines of moveForward()\nfor (int i = 0; i < 9; i++) {\n  moveForward();\n}\n',
       },
     },
   },
@@ -140,13 +124,9 @@ const LEVELS = [
       en: 'Loop 5 times: each time call pickUp() then moveForward(); then take one more step to reach the flag.',
     },
     starter: {
-      javascript: {
-        zh: '// 循环:每一格先 pickUp() 再 moveForward()\nfor (let i = 0; i < 5; i++) {\n  pickUp();\n  moveForward();\n}\n// 最后再走一步到旗子\nmoveForward();\n',
-        en: '// Loop: pickUp() then moveForward() on every cell\nfor (let i = 0; i < 5; i++) {\n  pickUp();\n  moveForward();\n}\n// One more step to reach the flag\nmoveForward();\n',
-      },
-      python: {
-        zh: '# 循环:每一格先 pick_up() 再 move_forward()\nfor i in range(5):\n    pick_up()\n    move_forward()\n# 最后再走一步到旗子\nmove_forward()\n',
-        en: '# Loop: pick_up() then move_forward() on every cell\nfor i in range(5):\n    pick_up()\n    move_forward()\n# One more step to reach the flag\nmove_forward()\n',
+      cpp: {
+        zh: '// 循环:每一格先 pickUp() 再 moveForward()\nfor (int i = 0; i < 5; i++) {\n  pickUp();\n  moveForward();\n}\n// 最后再走一步到旗子\nmoveForward();\n',
+        en: '// Loop: pickUp() then moveForward() on every cell\nfor (int i = 0; i < 5; i++) {\n  pickUp();\n  moveForward();\n}\n// One more step to reach the flag\nmoveForward();\n',
       },
     },
   },
@@ -161,21 +141,17 @@ const LEVELS = [
       en: 'Not sure how long the corridor is? Use isWallAhead() to sense what’s ahead, walk to the wall with a while loop, then turn.',
     },
     concept_text: {
-      zh: 'isWallAhead() 返回 true/false,不会消耗步数。\nJS: while (!isWallAhead()) { moveForward(); }\nPython: while not is_wall_ahead(): move_forward()',
-      en: 'isWallAhead() returns true/false and doesn’t cost a step.\nJS: while (!isWallAhead()) { moveForward(); }\nPython: while not is_wall_ahead(): move_forward()',
+      zh: 'isWallAhead() 返回 true/false,不会消耗步数。\nC++: while (!isWallAhead()) { moveForward(); }',
+      en: 'isWallAhead() returns true/false and doesn’t cost a step.\nC++: while (!isWallAhead()) { moveForward(); }',
     },
     hint: {
       zh: '先用 while 循环走到墙边,turnRight(),再走 2 步到旗子。',
       en: 'Walk to the wall with a while loop first, call turnRight(), then move forward twice to the flag.',
     },
     starter: {
-      javascript: {
+      cpp: {
         zh: '// 走到墙边再转弯\nwhile (!isWallAhead()) {\n  moveForward();\n}\nturnRight();\n',
         en: '// Walk to the wall, then turn\nwhile (!isWallAhead()) {\n  moveForward();\n}\nturnRight();\n',
-      },
-      python: {
-        zh: '# 走到墙边再转弯\nwhile not is_wall_ahead():\n    move_forward()\nturn_right()\n',
-        en: '# Walk to the wall, then turn\nwhile not is_wall_ahead():\n    move_forward()\nturn_right()\n',
       },
     },
   },
@@ -206,13 +182,9 @@ const LEVELS = [
       en: 'Walk to a wall → turnRight → walk to a wall → turnLeft → walk to a wall → turnRight → walk to a wall (you’re at the flag).',
     },
     starter: {
-      javascript: {
+      cpp: {
         zh: '// 走到墙边就转弯,重复几次就能到旗子\nwhile (!isWallAhead()) { moveForward(); }\nturnRight();\nwhile (!isWallAhead()) { moveForward(); }\nturnLeft();\nwhile (!isWallAhead()) { moveForward(); }\nturnRight();\nwhile (!isWallAhead()) { moveForward(); }\n',
         en: '// Turn whenever you hit a wall — repeat a few times to reach the flag\nwhile (!isWallAhead()) { moveForward(); }\nturnRight();\nwhile (!isWallAhead()) { moveForward(); }\nturnLeft();\nwhile (!isWallAhead()) { moveForward(); }\nturnRight();\nwhile (!isWallAhead()) { moveForward(); }\n',
-      },
-      python: {
-        zh: '# 走到墙边就转弯,重复几次就能到旗子\nwhile not is_wall_ahead(): move_forward()\nturn_right()\nwhile not is_wall_ahead(): move_forward()\nturn_left()\nwhile not is_wall_ahead(): move_forward()\nturn_right()\nwhile not is_wall_ahead(): move_forward()\n',
-        en: '# Turn whenever you hit a wall — repeat a few times to reach the flag\nwhile not is_wall_ahead(): move_forward()\nturn_right()\nwhile not is_wall_ahead(): move_forward()\nturn_left()\nwhile not is_wall_ahead(): move_forward()\nturn_right()\nwhile not is_wall_ahead(): move_forward()\n',
       },
     },
   },
@@ -227,21 +199,17 @@ const LEVELS = [
       en: 'This is a square loop path. Define a function that wraps "move 3 steps, then turn" to keep your code short.',
     },
     concept_text: {
-      zh: '把重复用到的一组动作写成一个函数,给它一个好名字,之后直接调用,代码会清楚很多。\nJS: function side() { for (let i=0;i<3;i++) moveForward(); turnRight(); }\nPython: def side():\n    for i in range(3): move_forward()\n    turn_right()',
-      en: 'Wrap a group of actions you repeat into a function with a good name, then just call it — your code gets much clearer.\nJS: function side() { for (let i=0;i<3;i++) moveForward(); turnRight(); }\nPython: def side():\n    for i in range(3): move_forward()\n    turn_right()',
+      zh: '把重复用到的一组动作写成一个函数,给它一个好名字,之后直接调用,代码会清楚很多。\nC++: void side() { for (int i = 0; i < 3; i++) moveForward(); turnRight(); }',
+      en: 'Wrap a group of actions you repeat into a function with a good name, then just call it — your code gets much clearer.\nC++: void side() { for (int i = 0; i < 3; i++) moveForward(); turnRight(); }',
     },
     hint: {
       zh: '定义一个 side() 函数(走3步+转弯),调用它 3 次,最后再走 1 步到旗子。',
       en: 'Define a side() function (3 steps + a turn), call it 3 times, then take one more step to reach the flag.',
     },
     starter: {
-      javascript: {
-        zh: '// 定义一个函数:走 3 步再右转\nfunction side() {\n  for (let i = 0; i < 3; i++) {\n    moveForward();\n  }\n  turnRight();\n}\n\n// 调用 3 次绕过三条边,再走 1 步到旗子\nside();\nside();\nside();\nmoveForward();\n',
-        en: '// Define a function: move 3 steps then turn right\nfunction side() {\n  for (let i = 0; i < 3; i++) {\n    moveForward();\n  }\n  turnRight();\n}\n\n// Call it 3 times to go around three sides, then one more step to the flag\nside();\nside();\nside();\nmoveForward();\n',
-      },
-      python: {
-        zh: '# 定义一个函数:走 3 步再右转\ndef side():\n    for i in range(3):\n        move_forward()\n    turn_right()\n\n# 调用 3 次绕过三条边,再走 1 步到旗子\nside()\nside()\nside()\nmove_forward()\n',
-        en: '# Define a function: move 3 steps then turn right\ndef side():\n    for i in range(3):\n        move_forward()\n    turn_right()\n\n# Call it 3 times to go around three sides, then one more step to the flag\nside()\nside()\nside()\nmove_forward()\n',
+      cpp: {
+        zh: '// 定义一个函数:走 3 步再右转\nvoid side() {\n  for (int i = 0; i < 3; i++) {\n    moveForward();\n  }\n  turnRight();\n}\n\n// 调用 3 次绕过三条边,再走 1 步到旗子\nside();\nside();\nside();\nmoveForward();\n',
+        en: '// Define a function: move 3 steps then turn right\nvoid side() {\n  for (int i = 0; i < 3; i++) {\n    moveForward();\n  }\n  turnRight();\n}\n\n// Call it 3 times to go around three sides, then one more step to the flag\nside();\nside();\nside();\nmoveForward();\n',
       },
     },
   },
@@ -264,13 +232,9 @@ const LEVELS = [
       en: 'Like a robot vacuum, sweep the room row by row, checking every cell with if (isItemHere()) pickUp();.',
     },
     starter: {
-      javascript: {
+      cpp: {
         zh: '// 走遍房间,每一格都检查一下\nif (isItemHere()) pickUp();\nmoveForward();\nif (isItemHere()) pickUp();\nmoveForward();\nif (isItemHere()) pickUp();\nmoveForward();\n// 转弯,继续走完剩下的格子……\n',
         en: '// Sweep the room, checking every cell\nif (isItemHere()) pickUp();\nmoveForward();\nif (isItemHere()) pickUp();\nmoveForward();\nif (isItemHere()) pickUp();\nmoveForward();\n// Turn, then keep covering the rest of the room…\n',
-      },
-      python: {
-        zh: '# 走遍房间,每一格都检查一下\nif is_item_here(): pick_up()\nmove_forward()\nif is_item_here(): pick_up()\nmove_forward()\nif is_item_here(): pick_up()\nmove_forward()\n# 转弯,继续走完剩下的格子……\n',
-        en: '# Sweep the room, checking every cell\nif is_item_here(): pick_up()\nmove_forward()\nif is_item_here(): pick_up()\nmove_forward()\nif is_item_here(): pick_up()\nmove_forward()\n# Turn, then keep covering the rest of the room…\n',
       },
     },
   },
@@ -302,13 +266,9 @@ const LEVELS = [
       en: 'Each straight stretch can use a for loop + if (isItemHere()) pickUp(), with a turn between stretches.',
     },
     starter: {
-      javascript: {
-        zh: '// 综合运用:循环 + 条件 + 你写的函数\nfunction walkAndCollect(n) {\n  for (let i = 0; i < n; i++) {\n    if (isItemHere()) pickUp();\n    moveForward();\n  }\n}\n\nwalkAndCollect(4);\nturnRight();\n',
-        en: '// Put it together: loops + conditionals + your own function\nfunction walkAndCollect(n) {\n  for (let i = 0; i < n; i++) {\n    if (isItemHere()) pickUp();\n    moveForward();\n  }\n}\n\nwalkAndCollect(4);\nturnRight();\n',
-      },
-      python: {
-        zh: '# 综合运用:循环 + 条件 + 你写的函数\ndef walk_and_collect(n):\n    for i in range(n):\n        if is_item_here():\n            pick_up()\n        move_forward()\n\nwalk_and_collect(4)\nturn_right()\n',
-        en: '# Put it together: loops + conditionals + your own function\ndef walk_and_collect(n):\n    for i in range(n):\n        if is_item_here():\n            pick_up()\n        move_forward()\n\nwalk_and_collect(4)\nturn_right()\n',
+      cpp: {
+        zh: '// 综合运用:循环 + 条件 + 你写的函数\nvoid walkAndCollect(int n) {\n  for (int i = 0; i < n; i++) {\n    if (isItemHere()) pickUp();\n    moveForward();\n  }\n}\n\nwalkAndCollect(4);\nturnRight();\n',
+        en: '// Put it together: loops + conditionals + your own function\nvoid walkAndCollect(int n) {\n  for (int i = 0; i < n; i++) {\n    if (isItemHere()) pickUp();\n    moveForward();\n  }\n}\n\nwalkAndCollect(4);\nturnRight();\n',
       },
     },
   },

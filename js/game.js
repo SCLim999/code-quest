@@ -4,12 +4,9 @@
   const CELL_SIZE = 48;
   const STORAGE_PROGRESS_V1 = 'codequest_progress_v1'; // legacy: flat array of robot level ids
   const STORAGE_PROGRESS = 'codequest_progress_v2'; // { robot: [...], web: [...] }
-  const STORAGE_LANG = 'codequest_lang_v1';
   const codeKey = (levelId, lang) => `codequest_code_v1_${levelId}_${lang}`;
 
-  const RUN_TIMEOUT_JS = 4000;
-  const RUN_TIMEOUT_PY_FIRST = 45000;
-  const RUN_TIMEOUT_PY_WARM = 8000;
+  const RUN_TIMEOUT = 4000;
 
   // ---------- Progress (shared by all tracks) ----------
   function loadProgressAll() {
@@ -200,7 +197,6 @@
   const hintBtn = document.getElementById('hint-btn');
   const hintBox = document.getElementById('hint-box');
   const nextLevelBtn = document.getElementById('next-level-btn');
-  const langButtons = [...document.querySelectorAll('#game-screen .lang-btn')];
   const levelTimerEl = document.getElementById('level-timer');
 
   const TRACKS = { robot: LEVELS };
@@ -308,28 +304,20 @@
   // Robot track
   // ================================================================
   let currentLevel = null;
-  let currentLang = localStorage.getItem(STORAGE_LANG) || 'javascript';
   let itemEls = {};
   let robotEl = null;
   let running = false;
   let runTimeoutId = null;
   let runToken = 0;
 
+  // C++-style code is translated to JS (js/cpp.js) and run in this worker.
   let jsWorker = null;
-  let pyWorker = null;
-  let pyWarm = false;
-
-  function getWorker(lang) {
-    if (lang === 'python') {
-      if (!pyWorker) pyWorker = new Worker('js/py-worker.js');
-      return pyWorker;
-    }
+  function getWorker() {
     if (!jsWorker) jsWorker = new Worker('js/js-worker.js');
     return jsWorker;
   }
-  function killWorker(lang) {
-    if (lang === 'python' && pyWorker) { pyWorker.terminate(); pyWorker = null; pyWarm = false; }
-    if (lang !== 'python' && jsWorker) { jsWorker.terminate(); jsWorker = null; }
+  function killWorker() {
+    if (jsWorker) { jsWorker.terminate(); jsWorker = null; }
   }
 
   function openLevel(level) {
@@ -343,34 +331,13 @@
     hintBox.classList.add('hidden');
     hintBox.textContent = tr(level.hint);
     nextLevelBtn.classList.add('hidden');
-    setLang(currentLang, true);
+    const saved = localStorage.getItem(codeKey(level.id, 'cpp'));
+    editor.value = saved != null ? saved : tr(level.starter.cpp);
+    updateLineNumbersFor(editor, lineNumbers);
     buildWorld(level);
     setStatus('info', t('clickRunPrompt'));
     startLevelTimer('robot', level.id, levelTimerEl);
   }
-
-  const LANG_NAMES = { javascript: 'JavaScript', python: 'Python', cpp: 'C++' };
-  function starterFor(level, lang) {
-    return lang === 'cpp' ? jsStarterToCpp(tr(level.starter.javascript)) : tr(level.starter[lang]);
-  }
-
-  function setLang(lang, silent) {
-    if (!LANG_NAMES[lang]) lang = 'javascript';
-    currentLang = lang;
-    localStorage.setItem(STORAGE_LANG, lang);
-    langButtons.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
-    const saved = localStorage.getItem(codeKey(currentLevel.id, lang));
-    editor.value = saved != null ? saved : starterFor(currentLevel, lang);
-    updateLineNumbersFor(editor, lineNumbers);
-    if (!silent) setStatus('info', t('langSwitchedTo', LANG_NAMES[lang]));
-  }
-
-  langButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (running) return;
-      setLang(btn.dataset.lang);
-    });
-  });
 
   function buildWorld(level) {
     const height = level.grid.length;
@@ -436,14 +403,14 @@
   }
 
   wireEditor(editor, lineNumbers, () => {
-    if (currentLevel) localStorage.setItem(codeKey(currentLevel.id, currentLang), editor.value);
+    if (currentLevel) localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
   });
 
   restoreCodeBtn.addEventListener('click', () => {
     if (!currentLevel || running) return;
     if (!confirm(t('confirmRestoreRobot'))) return;
-    editor.value = starterFor(currentLevel, currentLang);
-    localStorage.setItem(codeKey(currentLevel.id, currentLang), editor.value);
+    editor.value = tr(currentLevel.starter.cpp);
+    localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
   });
 
@@ -451,24 +418,16 @@
     if (running || !currentLevel) return;
     running = true;
     runBtn.disabled = true;
-    langButtons.forEach((b) => (b.disabled = true));
     nextLevelBtn.classList.add('hidden');
     resetWorldVisual();
-    setStatus('info', currentLang === 'python' && !pyWarm ? t('loadingPython') : t('running'));
+    setStatus('info', t('running'));
 
     const token = ++runToken;
-    const worker = getWorker(currentLang);
-    const timeoutMs =
-      currentLang === 'python' ? (pyWarm ? RUN_TIMEOUT_PY_WARM : RUN_TIMEOUT_PY_FIRST) : RUN_TIMEOUT_JS;
+    const worker = getWorker();
 
     worker.onmessage = (e) => {
       if (token !== runToken) return;
       const data = e.data;
-      if (data.kind === 'status' && data.phase === 'loaded') {
-        pyWarm = true;
-        setStatus('info', t('running'));
-        return;
-      }
       if (data.kind === 'result') {
         clearTimeout(runTimeoutId);
         animateResult(data);
@@ -482,11 +441,11 @@
 
     runTimeoutId = setTimeout(() => {
       if (token !== runToken) return;
-      killWorker(currentLang);
+      killWorker();
       finishRun('looped', t('runTimeout'));
-    }, timeoutMs);
+    }, RUN_TIMEOUT);
 
-    worker.postMessage({ code: currentLang === 'cpp' ? cppToJs(editor.value) : editor.value, levelId: currentLevel.id, lang: getUiLang() });
+    worker.postMessage({ code: cppToJs(editor.value), levelId: currentLevel.id, lang: getUiLang() });
   }
 
   function animateResult(data) {
@@ -516,7 +475,6 @@
   function finishRun(status, message) {
     running = false;
     runBtn.disabled = false;
-    langButtons.forEach((b) => (b.disabled = false));
     setStatus(status, message);
     if (status === 'success') {
       completeLevelTimer();
@@ -541,7 +499,6 @@
   window.addEventListener('beforeunload', () => {
     pauseLevelTimer();
     if (jsWorker) jsWorker.terminate();
-    if (pyWorker) pyWorker.terminate();
   });
 
   updateUiLangButtons();

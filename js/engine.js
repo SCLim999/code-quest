@@ -21,7 +21,6 @@ const ENGINE_MESSAGES = {
     notAtGoal: '还没到达终点旗子。',
     levelComplete: '过关了!',
     programError: (msg) => `程序出错:${msg}`,
-    pyLoadFailed: '无法加载 Python 环境,请检查网络连接后重试。',
   },
   en: {
     tooManySteps: 'Ran too many steps — possible infinite loop.',
@@ -31,7 +30,6 @@ const ENGINE_MESSAGES = {
     notAtGoal: 'Not standing on the goal yet.',
     levelComplete: 'Level complete!',
     programError: (msg) => `Program error: ${msg}`,
-    pyLoadFailed: 'Failed to load the Python runtime — check your connection and try again.',
   },
 };
 function em(lang, key, ...args) {
