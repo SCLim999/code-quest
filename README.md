@@ -52,6 +52,8 @@
 ```
 index.html            页面结构(游戏画面 + 关卡选择/报告)
 css/style.css          样式
+img/*.svg               像素风精灵图:机器人、水晶、旗子(16×16)
+fonts/                  像素字体 Fusion Pixel Font 12px 简体中文版 + 授权文件
 js/i18n.js              界面文字的中英文对照表 + t()/tr() 辅助函数
 js/engine.js            机器人闯关的纯逻辑引擎(网格模拟,无 DOM 依赖)
 js/levels.js            机器人闯关的 10 个关卡定义(标题/说明/提示/起始代码双语)
@@ -125,3 +127,9 @@ npx serve .
 引擎(`engine.js`)是纯逻辑、不依赖 DOM,建议新关卡设计好之后先用 Node 跑一下
 参考解法,确认地图真的可以走通(仓库开发时就是这样验证全部 10 关的)。
 
+## 字体与授权
+
+界面字体是 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)
+(作者 TakWolf),12px 比例宽度、简体中文版,使用 SIL Open Font License 1.1
+授权,可以免费使用和再分发。授权全文见 `fonts/OFL.txt`,它包含的上游字体授权见
+`fonts/LICENSES/`。代码编辑器仍然用系统等宽字体,保证代码对齐。

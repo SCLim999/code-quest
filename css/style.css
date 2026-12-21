@@ -1,4 +1,10 @@
 /* Pixel retro theme. Palette: Sweetie 16 (GrafxKid). One dark look for light and dark OS modes. */
+/* Fusion Pixel Font 12px, Simplified Chinese build (SIL OFL 1.1, see fonts/OFL.txt). Sharpest at multiples of 12px. */
+@font-face {
+  font-family: 'Fusion Pixel';
+  src: url('../fonts/fusion-pixel-12px-zh_hans.woff2') format('woff2');
+  font-display: swap;
+}
 :root {
   --c-night: #1a1c2c;
   --c-plum: #5d275d;
@@ -18,15 +24,20 @@
   --c-steel: #333c57;
   --c-ink: #0d0e17;
   --px: 4px; /* one "pixel" of chrome */
-  --font: 'Cascadia Mono', 'Consolas', 'Menlo', 'Microsoft YaHei', 'PingFang SC', monospace;
+  --font: 'Fusion Pixel', 'Microsoft YaHei', 'PingFang SC', monospace;
+  --font-code: 'Cascadia Mono', 'Consolas', 'Menlo', monospace; /* code needs fixed-width columns */
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
+/* the pixel font has one weight; faked bold smears its pixels */
+h1, h2, h3, summary, th, b, strong { font-weight: normal; }
 
 body {
   margin: 0;
   font-family: var(--font);
+  font-size: 16px;
+  -webkit-font-smoothing: none;
   color: var(--c-white);
   background-color: var(--c-night);
   /* faint dot grid, like an old screen */
@@ -63,7 +74,7 @@ body {
 }
 .app-header h1 {
   margin: 0;
-  font-size: 2.1rem;
+  font-size: 32px;
   letter-spacing: 2px;
   color: var(--c-yellow);
   text-shadow: 3px 3px 0 var(--c-red), 6px 6px 0 var(--c-ink);
@@ -177,7 +188,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   background: var(--c-night);
   border: 3px solid var(--c-ink);
   padding: 4px 10px;
-  font-size: .9rem;
+  font: .9rem var(--font-code);
   color: var(--c-lime);
 }
 .lang-btn {
@@ -297,7 +308,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   padding: 10px 6px;
   text-align: right;
   color: var(--c-slate);
-  font: 13px/1.5 var(--font);
+  font: 13px/1.5 var(--font-code);
   white-space: pre;
   background: #12131f;
   user-select: none;
@@ -311,7 +322,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   resize: vertical;
   min-height: 240px;
   padding: 10px;
-  font: 13px/1.5 var(--font);
+  font: 13px/1.5 var(--font-code);
   background: var(--c-night);
   color: var(--c-white);
   caret-color: var(--c-lime);
