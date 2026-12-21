@@ -10,7 +10,7 @@
 地方。
 
 **🤖 机器人闯关**——灵感来自 Human Resource Machine / CodeCombat 那种沙盒式
-解谜:写**真正的 JavaScript 或 Python 代码**,操控机器人在网格世界里移动、
+解谜:写**真正的 JavaScript、Python 或 C++ 风格代码**,操控机器人在网格世界里移动、
 转弯、捡水晶,学顺序执行、循环、条件判断、函数。
 
 界面右上角有 **中文 / English** 切换 —— 关卡标题、说明、概念讲解、提示、起始代码
@@ -57,8 +57,35 @@ js/engine.js            机器人闯关的纯逻辑引擎(网格模拟,无 DOM �
 js/levels.js            机器人闯关的 10 个关卡定义(标题/说明/提示/起始代码双语)
 js/js-worker.js          在独立 Worker 里执行机器人闯关的 JavaScript
 js/py-worker.js          在独立 Worker 里通过 Pyodide 执行机器人闯关的 Python
+js/cpp.js               C++ 风格代码 → JavaScript 的翻译(之后交给 js-worker 运行)
+tests/cpp.test.js        C++ 模式自检:node tests/cpp.test.js
 js/game.js              页面逻辑:关卡选择、语言切换、机器人动画回放、进度保存
 ```
+
+## C++ 模式
+
+编辑器上方选 **C++**,指令名和 JavaScript 一样(`moveForward();`、`isWallAhead()`…),
+写法是 C++ 的:
+
+```cpp
+#include <iostream>
+using namespace std;
+
+void walk(int n) {
+  for (int i = 0; i < n; i++) moveForward();
+}
+
+int main() {
+  walk(3);
+  return 0;
+}
+```
+
+- 支持:`int/bool/double/auto/string` 等类型的变量、带类型的函数和参数、函数声明
+  (原型)、`#include` / `using namespace`、`main()`(写了就会自动执行;不写
+  也行,直接写语句)。
+- 不是真的 C++ 编译器——代码会被翻译成 JavaScript 再运行。所以不支持
+  `cout`、指针、类、整数除法(`7 / 2` 得到 3.5),报错信息也是 JavaScript 的。
 
 ## 关于死循环保护
 

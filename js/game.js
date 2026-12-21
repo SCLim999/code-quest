@@ -329,7 +329,7 @@
   }
   function killWorker(lang) {
     if (lang === 'python' && pyWorker) { pyWorker.terminate(); pyWorker = null; pyWarm = false; }
-    if (lang === 'javascript' && jsWorker) { jsWorker.terminate(); jsWorker = null; }
+    if (lang !== 'python' && jsWorker) { jsWorker.terminate(); jsWorker = null; }
   }
 
   function openLevel(level) {
@@ -349,14 +349,20 @@
     startLevelTimer('robot', level.id, levelTimerEl);
   }
 
+  const LANG_NAMES = { javascript: 'JavaScript', python: 'Python', cpp: 'C++' };
+  function starterFor(level, lang) {
+    return lang === 'cpp' ? jsStarterToCpp(tr(level.starter.javascript)) : tr(level.starter[lang]);
+  }
+
   function setLang(lang, silent) {
+    if (!LANG_NAMES[lang]) lang = 'javascript';
     currentLang = lang;
     localStorage.setItem(STORAGE_LANG, lang);
     langButtons.forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
     const saved = localStorage.getItem(codeKey(currentLevel.id, lang));
-    editor.value = saved != null ? saved : tr(currentLevel.starter[lang]);
+    editor.value = saved != null ? saved : starterFor(currentLevel, lang);
     updateLineNumbersFor(editor, lineNumbers);
-    if (!silent) setStatus('info', t('langSwitchedTo', lang === 'python' ? 'Python' : 'JavaScript'));
+    if (!silent) setStatus('info', t('langSwitchedTo', LANG_NAMES[lang]));
   }
 
   langButtons.forEach((btn) => {
@@ -436,7 +442,7 @@
   restoreCodeBtn.addEventListener('click', () => {
     if (!currentLevel || running) return;
     if (!confirm(t('confirmRestoreRobot'))) return;
-    editor.value = tr(currentLevel.starter[currentLang]);
+    editor.value = starterFor(currentLevel, currentLang);
     localStorage.setItem(codeKey(currentLevel.id, currentLang), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
   });
@@ -480,7 +486,7 @@
       finishRun('looped', t('runTimeout'));
     }, timeoutMs);
 
-    worker.postMessage({ code: editor.value, levelId: currentLevel.id, lang: getUiLang() });
+    worker.postMessage({ code: currentLang === 'cpp' ? cppToJs(editor.value) : editor.value, levelId: currentLevel.id, lang: getUiLang() });
   }
 
   function animateResult(data) {
