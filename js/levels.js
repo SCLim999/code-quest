@@ -1,5 +1,8 @@
 /*
- * "机器人闯关" / "Robot Quest" track. Each level teaches one C++ idea.
+ * "机器人闯关" / "Robot Quest" track. Each level teaches one C++ idea, in course order:
+ * main/; → calls → comments → while → for → loop bodies → if → if/else → functions → parameters.
+ * Array order is the play order ("关卡 N"). id is only a stable key for saved progress and
+ * code, so it does not match the level number.
  * Grid legend: '#' wall, '.' floor, '*' item, 'G' goal.
  * start.dir — 0=North 1=East 2=South 3=West.
  * Text fields are bilingual: { zh, en }. Use tr(field) (js/i18n.js) to resolve.
@@ -81,6 +84,31 @@ const LEVELS = [
     },
   },
   {
+    id: 6,
+    title: { zh: "感知墙壁 · while 循环", en: "Sensing Walls · while loops" },
+    concept: { zh: "bool + ! + while { }", en: "bool + ! + while { }" },
+    grid: ["######", "#....#", "####.#", "####G#"],
+    start: { x: 1, y: 1, dir: 1 },
+    description: {
+      zh: "不知道走廊多长?用 isWallAhead() 感知前方,写一个 while 循环走到墙边,再转弯。",
+      en: "Don't know how long the hallway is? Sense ahead with isWallAhead(), use a while loop to reach the wall, then turn.",
+    },
+    concept_text: {
+      zh: "isWallAhead() 会返回一个 bool(布尔)值:true(是)或 false(否),不消耗步数。\n! 表示「不是」:!isWallAhead() 就是「前面没有墙」。\nwhile (条件) { ... } 会一直重复大括号 { } 里的语句,直到条件变成 false。\n例:while (!isWallAhead()) { moveForward(); }",
+      en: "isWallAhead() returns a bool value: true or false. It doesn't cost a step.\n! means \"not\": !isWallAhead() means \"no wall ahead\".\nwhile (condition) { ... } keeps repeating the statements inside the braces { } until the condition becomes false.\nExample: while (!isWallAhead()) { moveForward(); }",
+    },
+    hint: {
+      zh: "用 while 循环走到墙边,turnRight();,再用一个 while 循环走到旗子。",
+      en: "Use a while loop to reach the wall, turnRight();, then another while loop to reach the flag.",
+    },
+    starter: {
+      cpp: {
+        zh: "int main() {\n  // 走到墙边再转弯\n  while (!isWallAhead()) {\n    moveForward();\n  }\n  turnRight();\n  return 0;\n}\n",
+        en: "int main() {\n  // Walk to the wall, then turn\n  while (!isWallAhead()) {\n    moveForward();\n  }\n  turnRight();\n  return 0;\n}\n",
+      },
+    },
+  },
+  {
     id: 4,
     title: { zh: "长走廊 · for 循环", en: "Long Hallway · for loops" },
     concept: { zh: "for 循环 + int 变量", en: "for loop + int variable" },
@@ -91,8 +119,8 @@ const LEVELS = [
       en: "This hallway is long. Don't write moveForward(); 9 times — repeat it with a for loop!",
     },
     concept_text: {
-      zh: "for (int i = 0; i < 9; i++) { ... } 的圆括号里有三部分,用分号隔开:\n① int i = 0 —— 声明一个整数(int)变量 i,从 0 开始\n② i < 9 —— 条件成立就继续循环\n③ i++ —— 每一轮结束后 i 加 1\n所以大括号里的代码会执行 9 次(i = 0, 1, …, 8)。",
-      en: "The parentheses of for (int i = 0; i < 9; i++) { ... } hold three parts separated by semicolons:\n① int i = 0 — declare an integer (int) variable i starting at 0\n② i < 9 — keep looping while this is true\n③ i++ — add 1 to i after each round\nSo the code in the braces runs 9 times (i = 0, 1, …, 8).",
+      zh: "上一关的 while 适合「不知道要走几步」;已经知道次数时,用 for 更方便。\nfor (int i = 0; i < 9; i++) { ... } 的圆括号里有三部分,用分号隔开:\n① int i = 0 —— 声明一个整数(int)变量 i,从 0 开始\n② i < 9 —— 条件成立就继续循环\n③ i++ —— 每一轮结束后 i 加 1\n所以大括号里的代码会执行 9 次(i = 0, 1, …, 8)。",
+      en: "while suits \"I don't know how many steps\"; when you already know the count, for is handier.\nThe parentheses of for (int i = 0; i < 9; i++) { ... } hold three parts separated by semicolons:\n① int i = 0 — declare an integer (int) variable i starting at 0\n② i < 9 — keep looping while this is true\n③ i++ — add 1 to i after each round\nSo the code in the braces runs 9 times (i = 0, 1, …, 8).",
     },
     hint: {
       zh: "for (int i = 0; i < 9; i++) { moveForward(); }",
@@ -107,17 +135,17 @@ const LEVELS = [
   },
   {
     id: 5,
-    title: { zh: "沿路捡水晶 · 代码块 { }", en: "Gem Trail · code blocks { }" },
-    concept: { zh: "大括号 { } 组成代码块", en: "Braces { } make a block" },
+    title: { zh: "沿路捡水晶 · 循环里的多条语句", en: "Gem Trail · several statements in a loop" },
+    concept: { zh: "循环体里的多条语句", en: "Several statements in a loop" },
     grid: ["#########", "#*****.G#", "#########"],
     start: { x: 1, y: 1, dir: 1 },
     description: {
-      zh: "这条路上每一格都有水晶,要边走边捡。用大括号把两条语句放进同一个循环。",
-      en: "Every cell on this path has a gem — collect as you go. Use braces to put two statements in the same loop.",
+      zh: "这条路上每一格都有水晶,要边走边捡。在同一个循环的大括号里放两条语句。",
+      en: "Every cell on this path has a gem — collect as you go. Put two statements inside the same loop's braces.",
     },
     concept_text: {
-      zh: "大括号 { } 把好几条语句包成一个「代码块」,for 循环每一轮都会把整个代码块从头执行一遍。\n如果漏掉大括号,for 只会重复紧跟在它后面的那一条语句!\n顺序也很重要:先 pickUp(); 捡起脚下的水晶,再 moveForward();",
-      en: "Braces { } wrap several statements into one block, and each round of a for loop runs the whole block from the top.\nWithout braces, the for loop repeats only the single statement right after it!\nOrder matters too: pickUp(); the gem under you first, then moveForward();",
+      zh: "循环的大括号 { } 里可以放好几条语句,每一轮都会从上到下把它们全部执行一遍。\n如果漏掉大括号,for 只会重复紧跟在它后面的那一条语句!\n顺序也很重要:先 pickUp(); 捡起脚下的水晶,再 moveForward();",
+      en: "A loop's braces { } can hold several statements; each round runs all of them from top to bottom.\nWithout braces, the for loop repeats only the single statement right after it!\nOrder matters too: pickUp(); the gem under you first, then moveForward();",
     },
     hint: {
       zh: "循环 5 次:每次 { pickUp(); moveForward(); };循环结束后再走 1 步到旗子。",
@@ -131,27 +159,27 @@ const LEVELS = [
     },
   },
   {
-    id: 6,
-    title: { zh: "感知墙壁 · bool 与 while", en: "Sensing Walls · bool and while" },
-    concept: { zh: "bool + while + !", en: "bool + while + !" },
-    grid: ["######", "#....#", "####.#", "####G#"],
+    id: 9,
+    title: { zh: "全部收集 · if 判断", en: "Collect Them All · if statements" },
+    concept: { zh: "if + isItemHere()", en: "if + isItemHere()" },
+    grid: ["######", "#.*.*#", "#*.*.#", "#.*.G#", "######"],
     start: { x: 1, y: 1, dir: 1 },
     description: {
-      zh: "不知道走廊多长?用 isWallAhead() 感知前方,写一个 while 循环走到墙边,再转弯。",
-      en: "Don't know how long the hallway is? Sense ahead with isWallAhead(), use a while loop to reach the wall, then turn.",
+      zh: "房间里散落着好几颗水晶。走过每一格时,先判断这里有没有水晶,有才捡。",
+      en: "Gems are scattered around the room. On each cell, check whether there's a gem and only pick it up if there is.",
     },
     concept_text: {
-      zh: "isWallAhead() 会返回一个 bool(布尔)值:true(是)或 false(否),不消耗步数。\nwhile (条件) { ... } 会一直重复,直到条件变成 false。\n! 表示「不是」:!isWallAhead() 就是「前面没有墙」。\n例:while (!isWallAhead()) { moveForward(); }",
-      en: "isWallAhead() returns a bool value: true or false. It doesn't cost a step.\nwhile (condition) { ... } keeps repeating until the condition becomes false.\n! means \"not\": !isWallAhead() means \"no wall ahead\".\nExample: while (!isWallAhead()) { moveForward(); }",
+      zh: "if (条件) 语句; —— 条件为 true 才执行,为 false 就跳过,不会报错。例:if (isItemHere()) pickUp();\nif 后面只有一条语句时可以不写大括号;有两条或更多时,一定要用 { } 包起来。\n把 if 放进 while 循环里,每走一格都检查一次,就能扫遍一整行。",
+      en: "if (condition) statement; runs the statement only when the condition is true and skips it otherwise — no error. Example: if (isItemHere()) pickUp();\nWith a single statement after if you may leave out the braces; with two or more you must wrap them in { }.\nPut the if inside a while loop to check every cell as you sweep a row.",
     },
     hint: {
-      zh: "用 while 循环走到墙边,turnRight();,再用一个 while 循环走到旗子。",
-      en: "Use a while loop to reach the wall, turnRight();, then another while loop to reach the flag.",
+      zh: "一行一行扫:while (!isWallAhead()) { if (isItemHere()) pickUp(); moveForward(); } —— 到墙边后再检查一次最后一格,然后掉头到下一行。",
+      en: "Sweep row by row: while (!isWallAhead()) { if (isItemHere()) pickUp(); moveForward(); } — at the wall, check the last cell once more, then turn into the next row.",
     },
     starter: {
       cpp: {
-        zh: "int main() {\n  // 走到墙边再转弯\n  while (!isWallAhead()) {\n    moveForward();\n  }\n  turnRight();\n  return 0;\n}\n",
-        en: "int main() {\n  // Walk to the wall, then turn\n  while (!isWallAhead()) {\n    moveForward();\n  }\n  turnRight();\n  return 0;\n}\n",
+        zh: "int main() {\n  // 走遍房间,每一格都检查一下\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  // 转弯,继续走完剩下的格子……\n  return 0;\n}\n",
+        en: "int main() {\n  // Sweep the room, checking every cell\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  // Turn, then keep covering the rest of the room…\n  return 0;\n}\n",
       },
     },
   },
@@ -166,8 +194,8 @@ const LEVELS = [
       en: "This hallway turns right, left, right in turn. Use a bool variable to remember which way to turn next.",
     },
     concept_text: {
-      zh: "bool 变量可以保存 true 或 false,例如 bool goRight = true;\nif (条件) { A } else { B }:条件为 true 时执行 A,否则执行 B。\ngoRight = !goRight; 会把 true 变成 false、false 变成 true —— 正好用来「轮流」。",
-      en: "A bool variable stores true or false, e.g. bool goRight = true;\nif (condition) { A } else { B } runs A when the condition is true, otherwise B.\ngoRight = !goRight; flips true to false and back — perfect for taking turns.",
+      zh: "上一关的 if 只在条件成立时做事;加上 else,条件不成立时就做另一件事。\nbool 变量可以保存 true 或 false,例如 bool goRight = true;\nif (条件) { A } else { B }:条件为 true 时执行 A,否则执行 B。\ngoRight = !goRight; 会把 true 变成 false、false 变成 true —— 正好用来「轮流」。",
+      en: "Last level's if only acts when the condition is true; add else to do something different when it's false.\nA bool variable stores true or false, e.g. bool goRight = true;\nif (condition) { A } else { B } runs A when the condition is true, otherwise B.\ngoRight = !goRight; flips true to false and back — perfect for taking turns.",
     },
     hint: {
       zh: "在循环里:走到墙边后写 if (goRight) { turnRight(); } else { turnLeft(); },然后 goRight = !goRight;",
@@ -202,31 +230,6 @@ const LEVELS = [
       cpp: {
         zh: "// 定义一个函数:走 3 步再右转\nvoid side() {\n  for (int i = 0; i < 3; i++) {\n    moveForward();\n  }\n  turnRight();\n}\n\nint main() {\n  // 调用 3 次绕过三条边,再走 1 步到旗子\n  side();\n  side();\n  side();\n  moveForward();\n  return 0;\n}\n",
         en: "// Define a function: move 3 steps then turn right\nvoid side() {\n  for (int i = 0; i < 3; i++) {\n    moveForward();\n  }\n  turnRight();\n}\n\nint main() {\n  // Call it 3 times to go around three sides, then one more step to the flag\n  side();\n  side();\n  side();\n  moveForward();\n  return 0;\n}\n",
-      },
-    },
-  },
-  {
-    id: 9,
-    title: { zh: "全部收集 · 循环里的 if", en: "Collect Them All · if inside loops" },
-    concept: { zh: "if + isItemHere()", en: "if + isItemHere()" },
-    grid: ["######", "#.*.*#", "#*.*.#", "#.*.G#", "######"],
-    start: { x: 1, y: 1, dir: 1 },
-    description: {
-      zh: "房间里散落着好几颗水晶。走过每一格时,先判断这里有没有水晶,有才捡。",
-      en: "Gems are scattered around the room. On each cell, check whether there's a gem and only pick it up if there is.",
-    },
-    concept_text: {
-      zh: "if (isItemHere()) pickUp(); —— 条件为 true 才执行后面的语句,为 false 就跳过,不会报错。\nif 后面只有一条语句时可以不写大括号;有两条或更多时,一定要用 { } 包起来。\n把「走完一行」写成一个函数,在 main() 里调用三次,代码会短很多。",
-      en: "if (isItemHere()) pickUp(); runs the statement only when the condition is true and skips it otherwise — no error.\nWith a single statement after if you may leave out the braces; with two or more you must wrap them in { }.\nWrite \"sweep one row\" as a function and call it three times from main() to keep it short.",
-    },
-    hint: {
-      zh: "像扫地机器人一样一行一行走:每格先 if (isItemHere()) pickUp();,走到墙边就掉头到下一行。",
-      en: "Sweep row by row like a robot vacuum: on every cell do if (isItemHere()) pickUp();, and at each wall turn around into the next row.",
-    },
-    starter: {
-      cpp: {
-        zh: "int main() {\n  // 走遍房间,每一格都检查一下\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  // 转弯,继续走完剩下的格子……\n  return 0;\n}\n",
-        en: "int main() {\n  // Sweep the room, checking every cell\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  if (isItemHere()) pickUp();\n  moveForward();\n  // Turn, then keep covering the rest of the room…\n  return 0;\n}\n",
       },
     },
   },

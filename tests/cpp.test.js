@@ -50,7 +50,7 @@ LEVELS.forEach((l) => ['zh', 'en'].forEach((ui) => {
   new Function(cppToJs(s));
 }));
 
-// Every level can be cleared with the C++ idea it teaches.
+// Every level can be cleared with the C++ idea it teaches. Keyed by level id (ids stay with their maps).
 const solutions = {
   1: 'int main() {\n  moveForward();\n  moveForward();\n  moveForward();\n  return 0;\n}',
   2: 'int main() {\n  moveForward();\n  moveForward();\n  turnRight();\n  moveForward();\n  moveForward();\n  return 0;\n}',
@@ -73,21 +73,24 @@ const solutions = {
   }
   return 0;
 }`,
-  8: LEVELS[7].starter.cpp.en,
-  9: `void sweepRow() {
+  8: LEVELS.find((l) => l.id === 8).starter.cpp.en,
+  9: `int main() {
   while (!isWallAhead()) {
     if (isItemHere()) pickUp();
     moveForward();
   }
   if (isItemHere()) pickUp();
-}
-
-int main() {
-  sweepRow();
   turnRight(); moveForward(); turnRight();
-  sweepRow();
+  while (!isWallAhead()) {
+    if (isItemHere()) pickUp();
+    moveForward();
+  }
+  if (isItemHere()) pickUp();
   turnLeft(); moveForward(); turnLeft();
-  sweepRow();
+  while (!isWallAhead()) {
+    if (isItemHere()) pickUp();
+    moveForward();
+  }
   return 0;
 }`,
   10: `#include <iostream>
@@ -114,5 +117,28 @@ void walkAndCollect(int n) {
 }`,
 };
 LEVELS.forEach((l) => assert.strictEqual(runCpp(l.id, solutions[l.id]), 'success', `level ${l.id} solution failed`));
+
+
+// Course order: nothing a level shows or needs may use a C++ feature taught in a later level.
+// Patterns match code shapes ("for ("), so English words like "for each" don't count.
+// Number = position in LEVELS (play order) where the feature is first taught.
+const FEATURES = [
+  ['while', /\bwhile\s*\(/, 4],
+  ['for', /\bfor\s*\(/, 5],
+  ['if', /\bif\s*\(/, 7],
+  ['else', /\belse\b|\bif \/ else\b/, 8],
+  ['bool variable', /\bbool\s+\w+\s*=/, 8],
+  ['own function', /\bvoid\s+\w+\s*\(/, 9],
+  ['parameter', /\bvoid\s+\w+\s*\(\s*(?:const\s+)?(?:int|bool)\s+\w+/, 10],
+];
+LEVELS.forEach((l, i) => {
+  const pos = i + 1;
+  const texts = { starter: l.starter.cpp.en, hint: l.hint.en, concept: l.concept_text.en, solution: solutions[l.id] };
+  for (const [what, text] of Object.entries(texts)) {
+    for (const [name, re, taughtAt] of FEATURES) {
+      assert.ok(!re.test(text) || taughtAt <= pos, `level ${pos} ${what} uses "${name}", taught only at level ${taughtAt}`);
+    }
+  }
+});
 
 console.log('cpp tests passed');
