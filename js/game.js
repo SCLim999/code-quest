@@ -413,6 +413,14 @@
 
   function runCode() {
     if (running || !currentLevel) return;
+    let jsCode;
+    try {
+      jsCode = cppToJs(editor.value);
+    } catch (err) {
+      resetWorldVisual();
+      setStatus('error', err.cppLine ? t('missingSemicolon', err.cppLine) : t('workerError', err.message));
+      return;
+    }
     running = true;
     runBtn.disabled = true;
     nextLevelBtn.classList.add('hidden');
@@ -442,7 +450,7 @@
       finishRun('looped', t('runTimeout'));
     }, RUN_TIMEOUT);
 
-    worker.postMessage({ code: cppToJs(editor.value), levelId: currentLevel.id, lang: getUiLang() });
+    worker.postMessage({ code: jsCode, levelId: currentLevel.id, lang: getUiLang() });
   }
 
   function animateResult(data) {

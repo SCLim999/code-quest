@@ -1,4 +1,4 @@
-// Self-check for the C++-style mode. Run: node tests/cpp.test.js
+// Self-check for the C++ mode. Run: node tests/cpp.test.js
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
@@ -16,6 +16,9 @@ function runCpp(levelId, cpp) {
   finalizeRun(state, 'en');
   return state.status;
 }
+const missingLine = (src) => {
+  try { cppToJs(src); return null; } catch (e) { return e.cppLine; }
+};
 
 // Translator basics; line count must not change so error line numbers match.
 const src = '#include <iostream>\nusing namespace std;\nvoid go(int n);\nint main() {\n  for (int i = 0; i < 2; i++) {}\n  return 0;\n}';
@@ -26,18 +29,68 @@ assert.match(js, /for \(let i = 0;/);
 assert.doesNotMatch(js, /#include|using namespace|void go/);
 assert.match(cppToJs('void walk(const int n, bool b)\n{'), /^function walk\(n, b\)\n\{$/);
 assert.strictEqual(cppToJs('if (isItemHere()) pickUp();'), 'if (isItemHere()) pickUp();');
+assert.match(cppToJs('void side() { // comment\n}'), /^function side\(\) \{/);
 
-// Every C++ starter must translate to valid JS.
+// Missing semicolons are errors, with the right line number.
+assert.strictEqual(missingLine('int main() {\n  moveForward()\n  return 0;\n}'), 2);
+assert.strictEqual(missingLine('int main() {\n  moveForward();\n  return 0\n}'), 3);
+assert.strictEqual(missingLine('moveForward() // go'), 1);
+assert.strictEqual(missingLine('int i = 0\n'), 1);
+assert.strictEqual(missingLine('for (int i = 0; i < 3; i++)\n  moveForward();'), null);
+assert.strictEqual(missingLine('if (isWallAhead())\n  turnLeft();\nelse\n  moveForward();'), null);
+assert.strictEqual(missingLine('void side()\n{\n}'), null);
+assert.strictEqual(missingLine('/* a comment\n   that ends with words */\nmoveForward();'), null);
+assert.strictEqual(missingLine('do {\n  moveForward();\n} while (!isWallAhead());'), null);
+
+// Every starter is real C++-style code that translates.
 LEVELS.forEach((l) => ['zh', 'en'].forEach((ui) => {
-  assert.doesNotMatch(l.starter.cpp[ui].replace(/\/\/.*/g, ''), /\bfunction\b|\blet\b/, `level ${l.id} starter is not C++`);
-  new Function(cppToJs(l.starter.cpp[ui]));
+  const s = l.starter.cpp[ui];
+  assert.match(s, /int main\(\) \{/, `level ${l.id} starter has no main()`);
+  assert.doesNotMatch(s.replace(/\/\/.*/g, ''), /\bfunction\b|\blet\b/, `level ${l.id} starter is not C++`);
+  new Function(cppToJs(s));
 }));
 
-// Real C++-style solutions clear real levels.
-assert.strictEqual(runCpp(4, 'for (int i = 0; i < 9; i++) {\n  moveForward();\n}'), 'success');
-assert.strictEqual(runCpp(6, 'while (!isWallAhead()) moveForward();\nturnRight();\nwhile (!isWallAhead()) moveForward();'), 'success');
-assert.strictEqual(runCpp(8, LEVELS[7].starter.cpp.en), 'success');
-assert.strictEqual(runCpp(10, `#include <iostream>
+// Every level can be cleared with the C++ idea it teaches.
+const solutions = {
+  1: 'int main() {\n  moveForward();\n  moveForward();\n  moveForward();\n  return 0;\n}',
+  2: 'int main() {\n  moveForward();\n  moveForward();\n  turnRight();\n  moveForward();\n  moveForward();\n  return 0;\n}',
+  3: '/* level 3 */\nint main() {\n  moveForward();  // to the gem\n  pickUp();\n  moveForward();\n  moveForward();\n  return 0;\n}',
+  4: 'int main() {\n  for (int i = 0; i < 9; i++) {\n    moveForward();\n  }\n  return 0;\n}',
+  5: 'int main() {\n  for (int i = 0; i < 5; i++) {\n    pickUp();\n    moveForward();\n  }\n  moveForward();\n  return 0;\n}',
+  6: 'int main() {\n  while (!isWallAhead()) {\n    moveForward();\n  }\n  turnRight();\n  while (!isWallAhead()) {\n    moveForward();\n  }\n  return 0;\n}',
+  7: `int main() {
+  bool goRight = true;
+  for (int i = 0; i < 4; i++) {
+    while (!isWallAhead()) {
+      moveForward();
+    }
+    if (goRight) {
+      turnRight();
+    } else {
+      turnLeft();
+    }
+    goRight = !goRight;
+  }
+  return 0;
+}`,
+  8: LEVELS[7].starter.cpp.en,
+  9: `void sweepRow() {
+  while (!isWallAhead()) {
+    if (isItemHere()) pickUp();
+    moveForward();
+  }
+  if (isItemHere()) pickUp();
+}
+
+int main() {
+  sweepRow();
+  turnRight(); moveForward(); turnRight();
+  sweepRow();
+  turnLeft(); moveForward(); turnLeft();
+  sweepRow();
+  return 0;
+}`,
+  10: `#include <iostream>
 using namespace std;
 
 void walkAndCollect(int n);
@@ -58,6 +111,8 @@ void walkAndCollect(int n) {
     if (isItemHere()) pickUp();
     moveForward();
   }
-}`), 'success');
+}`,
+};
+LEVELS.forEach((l) => assert.strictEqual(runCpp(l.id, solutions[l.id]), 'success', `level ${l.id} solution failed`));
 
 console.log('cpp tests passed');
