@@ -8,20 +8,12 @@
   const RUN_TIMEOUT = 4000;
 
   // ---------- Progress (shared by all tracks) ----------
+  // Legacy v1 is read only when v2 is missing; malformed values are ignored (js/progress.js).
   function loadProgressAll() {
-    try {
-      const v2 = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || 'null');
-      if (v2) return { robot: new Set(v2.robot || []), web: new Set(v2.web || []), quiz: new Set(v2.quiz || []) };
-    } catch (e) { /* fall through to migration */ }
-    try {
-      const v1 = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_V1) || '[]');
-      return { robot: new Set(v1), web: new Set(), quiz: new Set() };
-    } catch (e) {
-      return { robot: new Set(), web: new Set(), quiz: new Set() };
-    }
+    return parseProgress(cqStore.getJson(STORAGE_PROGRESS, null), cqStore.getJson(STORAGE_PROGRESS_V1, null));
   }
   function saveProgressAll(p) {
-    localStorage.setItem(STORAGE_PROGRESS, JSON.stringify({ robot: [...p.robot], web: [...p.web], quiz: [...p.quiz] }));
+    cqStore.set(STORAGE_PROGRESS, JSON.stringify({ robot: [...p.robot], web: [...p.web], quiz: [...p.quiz] }));
   }
   let progress = loadProgressAll();
 
@@ -29,14 +21,8 @@
   const STORAGE_TIME = 'codequest_time_v1'; // { robot: { [id]: seconds }, web: { [id]: seconds } } — first-completion time
   const STORAGE_TIME_PROGRESS = 'codequest_time_inprogress_v1'; // same shape, for levels not yet completed
 
-  function loadTimeStore(key) {
-    try {
-      const v = JSON.parse(localStorage.getItem(key) || 'null');
-      if (v) return { robot: v.robot || {}, web: v.web || {}, quiz: v.quiz || {}, debug: v.debug || {} };
-    } catch (e) { /* ignore */ }
-    return { robot: {}, web: {}, quiz: {}, debug: {} };
-  }
-  function saveTimeStore(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+  const loadTimeStore = (key) => parseTimeStore(cqStore.getJson(key, null));
+  function saveTimeStore(key, data) { cqStore.set(key, JSON.stringify(data)); }
 
   let timeData = loadTimeStore(STORAGE_TIME);
   let timeProgress = loadTimeStore(STORAGE_TIME_PROGRESS);
@@ -186,7 +172,7 @@
     const off = document.documentElement.dataset.motion !== 'off';
     if (off) document.documentElement.dataset.motion = 'off';
     else delete document.documentElement.dataset.motion;
-    try { localStorage.setItem('codequest_motion_v1', off ? 'off' : 'on'); } catch (e) { /* not saved, still applied */ }
+    try { cqStore.set('codequest_motion_v1', off ? 'off' : 'on'); } catch (e) { /* not saved, still applied */ }
     updateMotionBtn();
   });
   updateMotionBtn();
@@ -198,7 +184,7 @@
   if (!themeSelect.value) themeSelect.value = 'retro'; // unknown saved value
   themeSelect.addEventListener('change', () => {
     document.documentElement.dataset.theme = themeSelect.value;
-    localStorage.setItem(STORAGE_THEME, themeSelect.value);
+    cqStore.set(STORAGE_THEME, themeSelect.value);
   });
 
   // ---------- DOM refs: level select ----------
@@ -270,7 +256,7 @@
     const doneSet = progressSetFor(currentTrack);
     levelGridEl.innerHTML = '';
     levels.forEach((level, index) => {
-      const unlocked = index === 0 || doneSet.has(level.id) || doneSet.has(levels[index - 1].id); // finished levels stay open even if reordered
+      const unlocked = isLevelUnlocked(levels, index, doneSet); // finished levels stay open even if reordered
       const done = doneSet.has(level.id);
       const card = document.createElement('button');
       card.className = 'level-card' + (unlocked ? '' : ' locked');
@@ -321,51 +307,123 @@
   // ================================================================
   // Progress report
   // ================================================================
+  // Rows shared by the on-screen report and the CSV export.
+  function reportData() {
+    const doneSet = progress.robot;
+    const robot = LEVELS.map((level, index) => {
+      const entry = stats[statsKey('robot', level.id)];
+      const done = doneSet.has(level.id);
+      const inProgress = timeProgress.robot[level.id] != null;
+      const status = reportStatus({ done, unlocked: isLevelUnlocked(LEVELS, index, doneSet), entry, inProgress });
+      const seconds = done ? timeData.robot[level.id] : timeProgress.robot[level.id];
+      return { num: index + 1, title: tr(level.title), concept: tr(level.concept), lesson: lessonDone(level.id), status, entry: entry || {}, seconds };
+    });
+    const debug = DEBUG_MISSIONS.map((m) => {
+      const entry = stats[statsKey('debug', m.id)];
+      const st = debugState[m.id] || {};
+      const status = reportStatus({ done: !!st.done, unlocked: doneSet.has(m.prereq), entry, inProgress: timeProgress.debug[m.id] != null, solutionViewed: !!st.solution });
+      const seconds = st.done ? timeData.debug[m.id] : timeProgress.debug[m.id];
+      return { num: m.id, title: tr(m.title), concept: tr(m.concept), status, entry: entry || {}, solution: !!st.solution, seconds };
+    });
+    return { robot, debug };
+  }
+
+  function reportTable(headers, rows) {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-table-wrap';
+    const table = document.createElement('table');
+    table.className = 'report-table';
+    const tr_ = (cells, tag) => {
+      const row = document.createElement('tr');
+      cells.forEach((c) => { const cell = document.createElement(tag); cell.textContent = c; row.appendChild(cell); });
+      return row;
+    };
+    const thead = document.createElement('thead');
+    thead.appendChild(tr_(headers, 'th'));
+    const tbody = document.createElement('tbody');
+    rows.forEach((r) => tbody.appendChild(tr_(r, 'td')));
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+    return wrap;
+  }
+  function reportSection(title, ...children) {
+    const section = document.createElement('div');
+    section.className = 'report-section';
+    const h = document.createElement('h3');
+    h.textContent = title;
+    section.append(h, ...children);
+    return section;
+  }
+  const para = (text, cls) => { const p = document.createElement('p'); p.textContent = text; if (cls) p.className = cls; return p; };
+  const timeText = (sec) => (sec != null ? formatTime(sec) : t('reportNoTime'));
+  const n = (v) => String(v || 0);
+
   function renderReport() {
     progress = loadProgressAll();
-    reportBodyEl.innerHTML = '';
-    [
-      ['robot', LEVELS, t('trackRobot')],
-    ].forEach(([track, levels, trackLabel]) => {
-      const doneSet = progressSetFor(track);
-      let totalSeconds = 0;
-      let completedCount = 0;
-      const rows = levels
-        .map((level, index) => {
-          const unlocked = index === 0 || doneSet.has(level.id) || doneSet.has(levels[index - 1].id); // finished levels stay open even if reordered
-          const done = doneSet.has(level.id);
-          let statusText;
-          let seconds = null;
-          if (done) {
-            statusText = t('reportStatusDone');
-            seconds = timeData[track][level.id];
-            if (seconds != null) { totalSeconds += seconds; completedCount++; }
-          } else if (!unlocked) {
-            statusText = t('reportStatusLocked');
-          } else if (timeProgress[track][level.id] != null) {
-            statusText = t('reportStatusInProgress');
-            seconds = timeProgress[track][level.id];
-          } else {
-            statusText = t('reportStatusNotStarted');
-          }
-          const timeText = seconds != null ? formatTime(seconds) : t('reportNoTime');
-          return `<tr><td>${index + 1}</td><td>${escapeHtml(tr(level.title))}</td><td>${statusText}</td><td>${timeText}</td></tr>`;
-        })
-        .join('');
-      const section = document.createElement('div');
-      section.className = 'report-section';
-      section.innerHTML = `
-        <h3>${escapeHtml(trackLabel)}</h3>
-        <table class="report-table">
-          <thead><tr>
-            <th>${t('reportColLevel')}</th><th>${t('reportColTitle')}</th><th>${t('reportColStatus')}</th><th>${t('reportColTime')}</th>
-          </tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <p class="report-summary">${escapeHtml(t('reportSummary', completedCount, levels.length, formatTime(totalSeconds)))}</p>
-      `;
-      reportBodyEl.appendChild(section);
+    const { robot, debug } = reportData();
+    const cols = t('reportCols');
+    const label = (st) => t('reportStatusLabels')[st];
+    const yes = (b) => (b ? t('reportYes') : t('reportNo'));
+
+    // Count every finished level, timed or not (legacy progress has no times).
+    const doneCount = robot.filter((r) => r.status === 'completed' || r.status === 'morePractice').length;
+    const timed = robot.filter((r) => (r.status === 'completed' || r.status === 'morePractice') && r.seconds != null);
+    const robotTime = timed.reduce((sum, r) => sum + r.seconds, 0);
+    const lessonCount = robot.filter((r) => r.lesson).length;
+    const debugDone = debug.filter((r) => r.status === 'completed' || r.status === 'morePractice').length;
+    const all = [...robot, ...debug].map((r) => r.entry);
+    const total = (f) => all.reduce((sum, e) => sum + (e[f] || 0), 0);
+
+    const exportBtn = document.createElement('button');
+    exportBtn.className = 'btn btn-ghost';
+    exportBtn.textContent = t('reportExport');
+    exportBtn.addEventListener('click', exportReportCsv);
+
+    const conceptList = document.createElement('ul');
+    conceptList.className = 'report-concepts';
+    [...robot, ...debug].forEach((r) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = r.concept;
+      li.append(b, ' — ' + label(r.status));
+      conceptList.appendChild(li);
     });
+
+    reportBodyEl.replaceChildren(
+      para(t('reportNote'), 'report-note'),
+      reportSection(t('trackRobot'),
+        reportTable([cols.num, cols.title, cols.lesson, cols.status, cols.attempts, cols.syntax, cols.logic, cols.hints, cols.time],
+          robot.map((r) => [String(r.num), r.title, yes(r.lesson), label(r.status), n(r.entry.attempts), n(r.entry.syntaxErrors), n(r.entry.logicFailures), n(r.entry.hints), timeText(r.seconds)])),
+        para(t('reportSummary', doneCount, robot.length, lessonCount, formatTime(robotTime)), 'report-summary')),
+      reportSection(t('debugSection'),
+        reportTable([cols.num, cols.title, cols.status, cols.attempts, cols.syntax, cols.logic, cols.hints, cols.solution, cols.time],
+          debug.map((r) => [r.num, r.title, label(r.status), n(r.entry.attempts), n(r.entry.syntaxErrors), n(r.entry.logicFailures), n(r.entry.hints), yes(r.solution), timeText(r.seconds)])),
+        para(t('reportDebugSummary', debugDone, debug.length), 'report-summary')),
+      reportSection(t('reportConceptsTitle'), conceptList),
+      reportSection(t('reportTotalsTitle'),
+        para(t('reportTotals', total('attempts'), total('syntaxErrors'), total('logicFailures'), total('hints'))),
+        para(t('reportLegend'), 'report-note'),
+        exportBtn,
+        para(t('reportExportNote'), 'report-note')),
+    );
+  }
+
+  // A CSV saved straight to this computer: built in the page, never uploaded.
+  function exportReportCsv() {
+    const { robot, debug } = reportData();
+    const cols = t('reportCols');
+    const label = (st) => t('reportStatusLabels')[st].replace(/^\S+\s/, ''); // drop the emoji in a spreadsheet
+    const rows = [[cols.track, cols.num, cols.title, cols.concept, cols.lesson, cols.status, cols.attempts, cols.syntax, cols.logic, cols.hints, cols.solution, cols.seconds]];
+    robot.forEach((r) => rows.push([t('trackRobot').replace(/^\S+\s/, ''), r.num, r.title, r.concept, r.lesson ? 1 : 0, label(r.status), r.entry.attempts || 0, r.entry.syntaxErrors || 0, r.entry.logicFailures || 0, r.entry.hints || 0, '', r.seconds != null ? r.seconds : '']));
+    debug.forEach((r) => rows.push([t('debugSection').replace(/^\S+\s/, ''), r.num, r.title, r.concept, '', label(r.status), r.entry.attempts || 0, r.entry.syntaxErrors || 0, r.entry.logicFailures || 0, r.entry.hints || 0, r.solution ? 1 : 0, r.seconds != null ? r.seconds : '']));
+    const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'codequest-report.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   reportBtn.addEventListener('click', () => {
@@ -531,7 +589,7 @@
 
   wireEditor(editor, lineNumbers, () => {
     // Lesson examples are scratch space: never saved over the mission code.
-    if (currentLevel && screenView === 'mission') localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    if (currentLevel && screenView === 'mission') cqStore.set(codeKey(currentLevel.id, 'cpp'), editor.value);
     // The robot's last feedback was about the old code.
     if (phase === 'done') { setMood('idle'); hideFeedback(); }
     // Highlighted lines and recorded steps belong to the old code.
@@ -552,7 +610,7 @@
       resetWorldVisual();
       clearExec();
       editor.value = currentLevel.broken;
-      localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+      cqStore.set(codeKey(currentLevel.id, 'cpp'), editor.value);
       updateLineNumbersFor(editor, lineNumbers);
       return;
     }
@@ -569,7 +627,7 @@
     resetWorldVisual();
     clearExec();
     editor.value = starterFor(currentLevel);
-    localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    cqStore.set(codeKey(currentLevel.id, 'cpp'), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
   });
 
@@ -578,12 +636,12 @@
   const STORAGE_LESSONS = 'codequest_lessons_v1'; // { [levelId]: { picked: optionIndex, watched: true } }
   function loadJsonObject(key) {
     try {
-      const v = JSON.parse(localStorage.getItem(key) || 'null');
+      const v = JSON.parse(cqStore.get(key) || 'null');
       return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
     } catch (e) { return {}; }
   }
   function saveJson(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked: keep going */ }
+    try { cqStore.set(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked: keep going */ }
   }
   const missionModes = loadJsonObject(STORAGE_MISSION_MODE);
   const lessonState = loadJsonObject(STORAGE_LESSONS);
@@ -633,7 +691,7 @@
     screenView = 'mission';
     worldLevel = currentLevel;
     missionModeSel.value = missionModeOf(currentLevel);
-    const saved = localStorage.getItem(codeKey(currentLevel.id, 'cpp'));
+    const saved = cqStore.get(codeKey(currentLevel.id, 'cpp'));
     editor.value = saved != null ? saved : starterFor(currentLevel);
     updateLineNumbersFor(editor, lineNumbers);
     buildWorld(currentLevel);
@@ -728,12 +786,18 @@
     resetWorldVisual();
     clearExec();
     editor.value = starterFor(currentLevel);
-    localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    cqStore.set(codeKey(currentLevel.id, 'cpp'), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
     renderChallengeGoal();
   });
 
   // ---------- Debugging missions (content in js/debug-missions.js) ----------
+  // Attempts, error kinds and hints per mission, for the report (js/progress.js). Lesson runs are not counted.
+  const STORAGE_STATS = 'codequest_stats_v1';
+  const stats = parseStats(cqStore.getJson(STORAGE_STATS, null));
+  const currentStatsKey = () => statsKey(isDebug() ? 'debug' : 'robot', currentLevel.id);
+  const saveStats = () => cqStore.set(STORAGE_STATS, JSON.stringify(stats));
+
   const STORAGE_DEBUG = 'codequest_debug_v1'; // { [missionId]: { cause, hints, runs, solution, done } }
   const debugState = loadJsonObject(STORAGE_DEBUG);
   const isDebug = () => !!(currentLevel && typeof currentLevel.id === 'string');
@@ -762,7 +826,7 @@
     gameScreen.classList.remove('hidden');
     nextLevelBtn.classList.add('hidden');
     showDebugChrome(true);
-    const saved = localStorage.getItem(codeKey(m.id, 'cpp'));
+    const saved = cqStore.get(codeKey(m.id, 'cpp'));
     editor.value = saved != null ? saved : m.broken;
     updateLineNumbersFor(editor, lineNumbers);
     buildWorld(m);
@@ -824,7 +888,7 @@
   debugEls['hint-btn'].addEventListener('click', () => {
     if (!isDebug()) return;
     const st = dbg();
-    if (st.hints < currentLevel.hints.length) st.hints++;
+    if (st.hints < currentLevel.hints.length) { st.hints++; recordHint(stats, currentStatsKey()); saveStats(); }
     saveDebug();
     renderDebug();
   });
@@ -961,6 +1025,8 @@
     }
     showRunFeedback(ctx);
     setStatus(status, message);
+    // A worker failure with no result is not the student's attempt.
+    if (lastResult || ctx.timeout) { recordAttempt(stats, currentStatsKey(), runOutcome(status, lastResult)); saveStats(); }
     if (isDebug()) { finishDebugRun(status); return; }
     if (status === 'success') {
       completeLevelTimer();
@@ -1084,7 +1150,10 @@
     clearExec();
   });
   backBtn.addEventListener('click', () => { stopPlayback(); showLevelSelect(); });
-  hintBtn.addEventListener('click', () => hintBox.classList.toggle('hidden'));
+  hintBtn.addEventListener('click', () => {
+    hintBox.classList.toggle('hidden');
+    if (!hintBox.classList.contains('hidden') && currentLevel) { recordHint(stats, currentStatsKey()); saveStats(); }
+  });
   nextLevelBtn.addEventListener('click', () => {
     const idx = LEVELS.findIndex((l) => l.id === currentLevel.id);
     if (idx >= 0 && idx < LEVELS.length - 1) openLevel(LEVELS[idx + 1]);

@@ -9,7 +9,7 @@ const { buildSteps } = require('../js/playback.js');
 const { solutions, LEVELS } = require('./solutions.js');
 
 // i18n.js is a browser script: load it in a context and read its dictionaries.
-const ctx = { localStorage: { getItem: () => null, setItem() {} }, navigator: { language: 'en' }, document: { documentElement: {} } };
+const ctx = { cqStore: { get: () => null, set() {} }, navigator: { language: 'en' }, document: { documentElement: {} } };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/i18n.js'), 'utf8') + ';this.I18N = UI_STRINGS;', ctx);
 const I18N = ctx.I18N;
 

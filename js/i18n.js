@@ -170,16 +170,20 @@ const UI_STRINGS = {
     themeContrast: '⬛ 高对比',
     reportTitle: '学习报告',
     reportBack: '← 返回关卡列表',
-    reportColLevel: '#',
-    reportColTitle: '关卡',
-    reportColStatus: '状态',
-    reportColTime: '用时',
-    reportStatusDone: '✅ 完成',
-    reportStatusInProgress: '⏳ 进行中',
-    reportStatusNotStarted: '○ 未开始',
-    reportStatusLocked: '🔒 未解锁',
+    reportCols: { track: '部分', num: '#', title: '名称', concept: '概念', lesson: '学习', status: '状态', attempts: '运行次数', syntax: '语法错误', logic: '没完成任务', hints: '提示', solution: '看过答案', time: '用时', seconds: '用时(秒)' },
+    reportStatusLabels: { locked: '🔒 未解锁', notStarted: '○ 未开始', practicing: '✏️ 练习中', completed: '✅ 完成任务', morePractice: '🔁 完成,建议再练习' },
+    reportYes: '✓',
+    reportNo: '—',
     reportNoTime: '—',
-    reportSummary: (done, total, time) => `已完成 ${done} / ${total} 关,累计用时 ${time}`,
+    reportNote: '这份报告只保存在这台电脑的浏览器里,不会上传,也不记录姓名。完成任务说明你做到了一次,不等于已经完全掌握;用时只用来回顾自己的学习,不用来比较快慢。',
+    reportSummary: (done, total, lessons, time) => `已完成 ${done} / ${total} 关,学完 ${lessons} 个学习内容,完成的关卡共用时 ${time}`,
+    reportDebugSummary: (done, total) => `已修好 ${done} / ${total} 个调试任务`,
+    reportConceptsTitle: '练习过的编程概念',
+    reportTotalsTitle: '运行和提示统计',
+    reportTotals: (runs, syntax, logic, hints) => `共运行 ${runs} 次:其中 ${syntax} 次程序没能开始(语法错误),${logic} 次运行了但没完成任务;用了 ${hints} 次提示。出错是学习的一部分。`,
+    reportLegend: '「建议再练习」表示第 6 次或之后才成功,或者看过参考答案 —— 只是建议再做一两道类似的题,不是扣分。学习标签里的练习不计入运行次数。',
+    reportExport: '⬇ 导出 CSV',
+    reportExportNote: 'CSV 文件直接保存到你的电脑,不会上传到任何地方。',
   },
   en: {
     pageTitle: 'Code Quest — learn to code by playing',
@@ -346,28 +350,32 @@ const UI_STRINGS = {
     themeContrast: '⬛ High contrast',
     reportTitle: 'Progress Report',
     reportBack: '← Back to levels',
-    reportColLevel: '#',
-    reportColTitle: 'Level',
-    reportColStatus: 'Status',
-    reportColTime: 'Time spent',
-    reportStatusDone: '✅ Done',
-    reportStatusInProgress: '⏳ In progress',
-    reportStatusNotStarted: '○ Not started',
-    reportStatusLocked: '🔒 Locked',
+    reportCols: { track: 'Part', num: '#', title: 'Name', concept: 'Concept', lesson: 'Lesson', status: 'Status', attempts: 'Runs', syntax: 'Syntax errors', logic: 'Not completed', hints: 'Hints', solution: 'Saw solution', time: 'Time', seconds: 'Time (seconds)' },
+    reportStatusLabels: { locked: '🔒 Locked', notStarted: '○ Not started', practicing: '✏️ Practicing', completed: '✅ Mission completed', morePractice: '🔁 Completed — more practice recommended' },
+    reportYes: '✓',
+    reportNo: '—',
     reportNoTime: '—',
-    reportSummary: (done, total, time) => `Completed ${done} / ${total} levels, total time ${time}`,
+    reportNote: 'This report is stored only in this browser on this computer: nothing is uploaded and no names are recorded. Completing a mission shows you did it once, not that it is fully mastered; time is for looking back on your own learning, not for comparing speed.',
+    reportSummary: (done, total, lessons, time) => `Completed ${done} / ${total} levels, ${lessons} lessons done, ${time} spent on completed levels`,
+    reportDebugSummary: (done, total) => `Fixed ${done} / ${total} debugging missions`,
+    reportConceptsTitle: 'Programming concepts practiced',
+    reportTotalsTitle: 'Runs and hints',
+    reportTotals: (runs, syntax, logic, hints) => `${runs} runs in total: ${syntax} could not start (syntax errors), ${logic} ran but did not complete the mission; ${hints} hints used. Mistakes are part of learning.`,
+    reportLegend: '"More practice recommended" means it worked on the 6th try or later, or the solution was viewed — a suggestion to try a similar task, not a penalty. Runs in the Learn tab are not counted.',
+    reportExport: '⬇ Export CSV',
+    reportExportNote: 'The CSV file is saved straight to your computer and is not uploaded anywhere.',
   },
 };
 
 const UI_LANG_KEY = 'codequest_uilang_v1';
-let uiLang = localStorage.getItem(UI_LANG_KEY) || 'zh';
+let uiLang = cqStore.get(UI_LANG_KEY) === 'en' ? 'en' : 'zh';
 
 function getUiLang() {
   return uiLang;
 }
 function setUiLang(lang) {
   uiLang = lang === 'en' ? 'en' : 'zh';
-  localStorage.setItem(UI_LANG_KEY, uiLang);
+  cqStore.set(UI_LANG_KEY, uiLang);
 }
 function t(key, ...args) {
   const table = UI_STRINGS[uiLang] || UI_STRINGS.zh;

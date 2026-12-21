@@ -19,8 +19,8 @@ const LEVELS = [
       en: "Get the robot to the flag (G). Call moveForward(); a few more times inside main().",
     },
     concept_text: {
-      zh: "每个 C++ 程序都从 main() 开始运行,大括号 { } 里的语句按顺序一条一条执行。\n每条语句都要以分号 ; 结尾 —— 漏掉分号,程序就不能运行。\nreturn 0; 表示程序正常结束,放在 main() 的最后。",
-      en: "Every C++ program starts running at main(). The statements inside its braces { } run one after another, in order.\nEvery statement ends with a semicolon ; — leave one out and the program won't run.\nreturn 0; means the program finished normally. It goes last in main().",
+      zh: "每个 C++ 程序都从 main() 开始运行,大括号 { } 里的语句按顺序一条一条执行。\n像 moveForward(); 和 return 0; 这样的语句,都要以分号 ; 结尾 —— 漏掉分号,程序就不能运行。\n但不是每一行都要分号:以 { 或 } 结尾的行(比如 int main() { 和最后的 })后面不写分号。\nreturn 0; 表示程序正常结束,放在 main() 的最后。",
+      en: "Every C++ program starts running at main(). The statements inside its braces { } run one after another, in order.\nStatements such as moveForward(); and return 0; end with a semicolon ; — leave one out and the program won't run.\nNot every line needs one, though: lines ending in { or } (like int main() { and the final }) take no semicolon.\nreturn 0; means the program finished normally. It goes last in main().",
     },
     hint: {
       zh: "旗子在机器人右边 3 格。在 main() 里写三次 moveForward(); —— 别忘了每行的分号。",
@@ -44,8 +44,8 @@ const LEVELS = [
       en: "This path turns a corner. Walk to the corner, call turnRight(); to turn, then keep going.",
     },
     concept_text: {
-      zh: "moveForward、turnLeft、turnRight 都是「函数」。调用函数的写法是:函数名 + 圆括号 () + 分号 ;,例如 turnRight();\nC++ 区分大小写:turnRight() 可以,turnright() 或 TurnRight() 都会出错。\nturnLeft() / turnRight() 让机器人原地转 90 度,不会移动。",
-      en: "moveForward, turnLeft and turnRight are functions. To call one, write its name, parentheses () and a semicolon ;, e.g. turnRight();\nC++ is case-sensitive: turnRight() works, but turnright() or TurnRight() is an error.\nturnLeft() / turnRight() rotate the robot 90° in place without moving it.",
+      zh: "moveForward、turnLeft、turnRight 都是「函数」。调用函数的写法是:函数名 + 圆括号 () + 分号 ;,例如 turnRight();\nC++ 区分大小写:turnRight() 可以,turnright() 或 TurnRight() 都会出错。\nturnLeft() / turnRight() 让机器人原地转 90 度,不会移动。\n注意:这些机器人函数是这个游戏提供的,不是标准 C++ 自带的;调用它们的写法和 C++ 一样。",
+      en: "moveForward, turnLeft and turnRight are functions. To call one, write its name, parentheses () and a semicolon ;, e.g. turnRight();\nC++ is case-sensitive: turnRight() works, but turnright() or TurnRight() is an error.\nturnLeft() / turnRight() rotate the robot 90° in place without moving it.\nNote: these robot functions come with this game, not with standard C++ — but you call them exactly as in C++.",
     },
     hint: {
       zh: "先 moveForward(); 两次,再 turnRight();,然后 moveForward(); 两次。",
