@@ -49,6 +49,10 @@
   --font: 'Fusion Pixel', 'Microsoft YaHei', 'PingFang SC', monospace;
   --font-code: 'Cascadia Mono', 'Consolas', 'Menlo', monospace; /* code needs fixed-width columns */
   --move: steps(4); /* chunky sprite-like movement */
+  --font-size: 16px;
+  --heading-weight: normal; /* pixel font has one weight; faked bold smears its pixels */
+  --smoothing: none;
+  --sprite-filter: none;
   color-scheme: dark;
 }
 
@@ -92,6 +96,7 @@
   --drop: 0px;
   --font: 'Cascadia Mono', 'Consolas', 'Menlo', 'Microsoft YaHei', monospace;
   --move: ease;
+  --smoothing: auto;
   color-scheme: dark;
 }
 
@@ -135,6 +140,7 @@
   --drop: 0px;
   --font: 'Cascadia Mono', 'Consolas', 'Menlo', 'Microsoft YaHei', monospace;
   --move: ease;
+  --smoothing: auto;
   color-scheme: dark;
 }
 
@@ -178,26 +184,204 @@
   --drop: 4px;
   --font: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif;
   --move: cubic-bezier(.34, 1.56, .64, 1); /* bouncy */
+  --heading-weight: bold;
+  --smoothing: auto;
   color-scheme: light;
 }
 
+/* ---------- Theme: handheld (4-shade green LCD) ---------- */
+[data-theme="handheld"] {
+  --bg: #8bac0f;
+  --bg-pattern: radial-gradient(#9bbc0f 1px, transparent 1px);
+  --bg-size: 8px 8px;
+  --surface: #9bbc0f;
+  --surface-2: #8bac0f;
+  --edge: #306230;
+  --btn: #8bac0f;
+  --edge-hi: #306230;
+  --outline: #0f380f;
+  --text: #0f380f;
+  --muted: #0f380f;
+  --heading: #0f380f;
+  --title-shadow: 3px 3px 0 #306230;
+  --accent: #0f380f;
+  --primary: #0f380f;
+  --success: #0f380f;
+  --danger: #0f380f;
+  --warning: #0f380f;
+  --on-color: #9bbc0f;
+  --on-danger: #9bbc0f;
+  --selected: #0f380f;
+  --code-bg: #9bbc0f;
+  --gutter-bg: #8bac0f;
+  --gutter-text: #306230;
+  --code-text: #0f380f;
+  --code-accent: #0f380f;
+  --wall: #306230;
+  --wall-hi: #8bac0f;
+  --wall-lo: #0f380f;
+  --floor: #9bbc0f;
+  --floor-line: #8bac0f;
+  --goal: #8bac0f;
+  --radius: 0;
+  --frame: 4px;
+  --line: 3px;
+  --drop: 4px;
+  /* repaint the colour sprites in the 4 LCD greens */
+  --sprite-filter: grayscale(1) contrast(1.3) sepia(1) hue-rotate(40deg) saturate(2.2) brightness(.75);
+  color-scheme: light;
+}
+
+/* ---------- Theme: sakura (soft pink, light) ---------- */
+[data-theme="sakura"] {
+  --bg: #fff1f5;
+  --bg-pattern: radial-gradient(#ffd6e5 2px, transparent 2px);
+  --bg-size: 26px 26px;
+  --surface: #ffffff;
+  --surface-2: #ffe4ee;
+  --edge: #f9a8c9;
+  --btn: #fbcfe0;
+  --edge-hi: #fbcfe0;
+  --outline: #be185d;
+  --text: #3b1d2b;
+  --muted: #6b3a4f;
+  --heading: #be185d;
+  --title-shadow: 2px 2px 0 #fbcfe0;
+  --accent: #6d28d9;
+  --primary: #f472b6;
+  --success: #86efac;
+  --danger: #fda4af;
+  --warning: #fde68a;
+  --on-color: #4a0d2a;
+  --on-danger: #4c0519;
+  --selected: #c4b5fd;
+  --code-bg: #fffafc;
+  --gutter-bg: #ffe4ee;
+  --gutter-text: #be185d;
+  --code-text: #3b1d2b;
+  --code-accent: #db2777;
+  --wall: #f9a8c9;
+  --wall-hi: #fbcfe0;
+  --wall-lo: #ec4899;
+  --floor: #ffe4ee;
+  --floor-line: #fbcfe0;
+  --goal: #d9f99d;
+  --radius: 18px;
+  --frame: 2px;
+  --line: 2px;
+  --drop: 3px;
+  --font: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif;
+  --move: cubic-bezier(.34, 1.56, .64, 1);
+  --heading-weight: bold;
+  --smoothing: auto;
+  color-scheme: light;
+}
+
+/* ---------- Theme: classic (the game's original grass and wood look) ---------- */
+[data-theme="classic"] {
+  --bg: #eef6ea;
+  --bg-pattern: linear-gradient(to bottom, #8ecae6 0%, #cfe9f5 220px, transparent 220px);
+  --bg-size: auto;
+  --surface: #fffaf0;
+  --surface-2: #fffaf0;
+  --edge: #e8d5b5;
+  --btn: #e3c39a;
+  --edge-hi: #4a7c3a;
+  --outline: #7a4f26;
+  --text: #2b2b2b;
+  --muted: #555555;
+  --heading: #1b3b2b;
+  --title-shadow: 2px 2px 0 rgba(255,255,255,.5);
+  --accent: #2b62b0;
+  --primary: #ff8c42;
+  --success: #6cc070;
+  --danger: #f0a39b;
+  --warning: #fff3c4;
+  --on-color: #2b1600;
+  --on-danger: #3a0d08;
+  --selected: #8ec5ff;
+  --code-bg: #fffdf7;
+  --gutter-bg: #f3ead7;
+  --gutter-text: #8a6a45;
+  --code-text: #2b2b2b;
+  --code-accent: #2e7d32;
+  --wall: #345c28;
+  --wall-hi: #4a7c3a;
+  --wall-lo: #274420;
+  --floor: #e7f0d8;
+  --floor-line: #d3e0bf;
+  --goal: #fff3c4;
+  --radius: 10px;
+  --frame: 3px;
+  --line: 2px;
+  --drop: 3px;
+  --font: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  --move: ease;
+  --heading-weight: bold;
+  --smoothing: auto;
+  color-scheme: light;
+}
+
+/* ---------- Theme: contrast (high contrast, larger text; projectors, low vision) ---------- */
+[data-theme="contrast"] {
+  --bg: #000000;
+  --bg-pattern: none;
+  --surface: #000000;
+  --surface-2: #111111;
+  --edge: #ffffff;
+  --btn: #000000;
+  --edge-hi: #ffff00;
+  --outline: #ffffff;
+  --text: #ffffff;
+  --muted: #e6e6e6;
+  --heading: #ffff00;
+  --title-shadow: none;
+  --accent: #00ffff;
+  --primary: #ffff00;
+  --success: #00ff66;
+  --danger: #ff6b6b;
+  --warning: #ffff00;
+  --on-color: #000000;
+  --on-danger: #000000;
+  --selected: #00ffff;
+  --code-bg: #000000;
+  --gutter-bg: #111111;
+  --gutter-text: #cccccc;
+  --code-text: #ffffff;
+  --code-accent: #ffff00;
+  --wall: #555555;
+  --wall-hi: #ffffff;
+  --wall-lo: #000000;
+  --floor: #000000;
+  --floor-line: #777777;
+  --goal: #004d1a;
+  --radius: 0;
+  --frame: 3px;
+  --line: 3px;
+  --drop: 0px;
+  --font: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  --font-size: 18px;
+  --move: ease;
+  --heading-weight: bold;
+  --smoothing: auto;
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
-/* the pixel font has one weight; faked bold smears its pixels */
 h1, h2, h3, summary, th, b, strong { font-weight: normal; }
-[data-theme="candy"] :is(h1, h2, h3) { font-weight: bold; }
+h1, h2, h3 { font-weight: var(--heading-weight); }
 
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 16px;
-  -webkit-font-smoothing: none;
+  font-size: var(--font-size);
+  -webkit-font-smoothing: var(--smoothing);
   color: var(--text);
   background-color: var(--bg);
   background-image: var(--bg-pattern);
   background-size: var(--bg-size);
   min-height: 100vh;
 }
-[data-theme="candy"] body { -webkit-font-smoothing: auto; }
 
 .app-header {
   padding: 22px 24px 14px;
@@ -243,6 +427,7 @@ body {
   height: 48px;
   background: url('../img/robot.svg') center / contain no-repeat;
   image-rendering: pixelated;
+  filter: var(--sprite-filter);
 }
 .app-header .subtitle {
   margin: 10px 0 0;
@@ -405,12 +590,14 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   background: var(--goal) url('../img/flag.svg') center / 75% no-repeat;
   box-shadow: inset 0 0 0 1px var(--floor-line);
   image-rendering: pixelated;
+  filter: var(--sprite-filter);
 }
 .cell .item {
   width: 70%;
   height: 70%;
   background: url('../img/gem.svg') center / contain no-repeat;
   image-rendering: pixelated;
+  filter: var(--sprite-filter);
   animation: bob 1s steps(2) infinite;
 }
 .cell .item.collected { animation: pop .3s steps(3) forwards; }
@@ -424,6 +611,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   height: var(--cell-size);
   background: url('../img/robot.svg') center / 85% no-repeat;
   image-rendering: pixelated;
+  filter: var(--sprite-filter);
   transition: transform .32s var(--move);
   pointer-events: none;
 }
