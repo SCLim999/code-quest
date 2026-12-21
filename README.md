@@ -82,6 +82,18 @@
 
 学习内容和三个版本的初始代码都在 `js/lessons.js`。
 
+## 🤖 机器人的反馈
+
+- 运行时机器人头上会出现小标记:**?** 在判断条件,**♥** 捡到水晶,**!** 出问题,**★** 过关。
+- 每次运行结束,状态栏下面的「机器人说」会分三种话:
+  - **我看到:** 这次运行里真的发生的事(撞墙的行号、还剩几颗水晶、离旗子还差几格、循环跑了几次)。
+  - **可以检查:** 可能的原因,只是建议,不是定论。
+  - **小提示:** 和这条 C++ 规则有关的提醒(分号、大小写、先声明再使用……)。
+- 改代码后,上一次的反馈会自动收起。
+- 右上角「🎞 动画」可以关掉所有动画和移动效果;第一次打开时会跟随系统的「减少动态效果」设置。
+
+反馈的判断逻辑在 `js/robot-personality.js`(不碰页面,可以单独测试),文字在 `js/i18n.js`。
+
 ## 文件结构
 
 ```
@@ -96,12 +108,14 @@ js/interpreter.js       教学用 C++ 子集的解释器:词法 → 语法树 �
 js/js-worker.js         在独立 Worker 里调用解释器运行学生代码
 js/theme-boot.js        页面绘制前套用保存的画风(避免闪一下默认画风)
 js/lessons.js           每关的学习内容(讲解、示例小地图、猜一猜)、练习版初始代码、挑战要求
+js/robot-personality.js 机器人的表情和运行后的反馈(只做判断,文字在 i18n.js)
 js/playback.js          单步播放:把一次运行的执行轨迹一步一步展示(暂停/继续/下一步)
 js/game.js              页面逻辑:关卡选择、语言/画风切换、机器人动画回放、进度保存
 tests/cpp.test.js       关卡自检:分号检查、初始代码、10 关参考解法、课程顺序
 tests/interpreter.test.js 解释器自检:整数/布尔规则、作用域、函数、不支持的语法、限制、执行轨迹
 tests/playback.test.js  单步播放自检:暂停/继续/下一步/取消、只记一次过关、变量和行号
 tests/lessons.test.js   学习内容自检:双语齐全、示例结果和答案一致、练习/挑战初始代码不会直接过关、挑战要求
+tests/robot-personality.test.js 反馈自检:每种结果说对的话、"我看到"只说真的发生的事、双语齐全
 tests/solutions.js      10 关的参考解法(测试共用)
 ```
 
@@ -204,6 +218,7 @@ node tests/cpp.test.js
 node tests/interpreter.test.js
 node tests/playback.test.js
 node tests/lessons.test.js
+node tests/robot-personality.test.js
 ```
 
 测试会用引擎(`engine.js`,纯逻辑、不依赖 DOM)真的跑一遍每关的参考解法,确认地图能
