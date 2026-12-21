@@ -138,6 +138,7 @@
   function applyStaticI18n() {
     document.title = t('pageTitle');
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
   }
   function levelHeading(levels, level) {
     const idx = levels.findIndex((l) => l.id === level.id);
@@ -163,6 +164,16 @@
       applyStaticI18n();
       refreshCurrentScreenText();
     });
+  });
+
+  // ---------- Visual style (theme) ----------
+  const STORAGE_THEME = 'codequest_theme_v1'; // also read by the inline script in index.html
+  const themeSelect = document.getElementById('theme-select');
+  themeSelect.value = document.documentElement.dataset.theme || 'retro';
+  if (!themeSelect.value) themeSelect.value = 'retro'; // unknown saved value
+  themeSelect.addEventListener('change', () => {
+    document.documentElement.dataset.theme = themeSelect.value;
+    localStorage.setItem(STORAGE_THEME, themeSelect.value);
   });
 
   // ---------- DOM refs: level select ----------

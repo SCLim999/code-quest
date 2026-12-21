@@ -5,10 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="pageTitle">Code Quest — 玩着学编程</title>
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Apply the saved style before first paint, so the page never flashes the default look.
+    try { const th = localStorage.getItem('codequest_theme_v1'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+  </script>
 </head>
 <body>
   <header class="app-header">
     <div class="ui-lang-switch">
+      <select id="theme-select" class="theme-select" data-i18n-title="themeLabel">
+        <option value="retro" data-i18n="themeRetro"></option>
+        <option value="terminal" data-i18n="themeTerminal"></option>
+        <option value="blueprint" data-i18n="themeBlueprint"></option>
+        <option value="candy" data-i18n="themeCandy"></option>
+      </select>
       <button class="ui-lang-btn" data-uilang="zh">中文</button>
       <button class="ui-lang-btn" data-uilang="en">English</button>
     </div>
