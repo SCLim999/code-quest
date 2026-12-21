@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  const CELL_SIZE = 48;
   const STORAGE_PROGRESS_V1 = 'codequest_progress_v1'; // legacy: flat array of robot level ids
   const STORAGE_PROGRESS = 'codequest_progress_v2'; // { robot: [...], web: [...] }
   const codeKey = (levelId, lang) => `codequest_code_v1_${levelId}_${lang}`;
@@ -352,11 +351,9 @@
         const ch = level.grid[y][x];
         const cell = document.createElement('div');
         cell.className = 'cell ' + (ch === '#' ? 'wall' : ch === 'G' ? 'goal' : 'floor');
-        if (ch === 'G') cell.textContent = '🏁';
         if (ch === '*') {
           const item = document.createElement('span');
           item.className = 'item';
-          item.textContent = '💎';
           cell.appendChild(item);
           itemEls[x + ',' + y] = item;
         }
@@ -366,7 +363,6 @@
 
     robotEl = document.createElement('div');
     robotEl.className = 'robot';
-    robotEl.textContent = '🤖';
     worldEl.appendChild(robotEl);
     placeRobotInstant(level.start.x, level.start.y, level.start.dir);
     updateWorldScrollHint();
@@ -388,7 +384,8 @@
   }
 
   function setRobotTransform(x, y, dir) {
-    robotEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px) rotate(${DIR_ANGLES[dir]}deg)`;
+    // --cell-size is smaller on phones, so let CSS do the math
+    robotEl.style.transform = `translate(calc(${x} * var(--cell-size)), calc(${y} * var(--cell-size))) rotate(${DIR_ANGLES[dir]}deg)`;
   }
 
   function resetWorldVisual() {
