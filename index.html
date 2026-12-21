@@ -41,6 +41,9 @@
       </div>
       <p id="track-desc"></p>
       <div id="level-grid" class="level-grid"></div>
+      <h2 class="debug-section-title" data-i18n="debugSection"></h2>
+      <p data-i18n="debugSectionDesc"></p>
+      <div id="debug-grid" class="level-grid"></div>
     </section>
 
     <!-- ===================== REPORT SCREEN ===================== -->
@@ -124,6 +127,27 @@
             </div>
             <p class="lesson-note" data-i18n="lessonNote"></p>
           </section>
+          <section id="debug-box" class="lesson-box hidden">
+            <p class="lesson-goal"><b data-i18n="lessonGoal"></b> <span id="debug-objective"></span></p>
+            <p class="debug-expected"><b data-i18n="debugExpected"></b> <span id="debug-expected"></span></p>
+            <p class="lesson-note" data-i18n="debugSteps"></p>
+            <div class="predict-box">
+              <p class="predict-q"><b data-i18n="debugCauseQ"></b></p>
+              <div id="debug-cause-options" class="predict-options" role="group"></div>
+              <p id="debug-cause-feedback" class="predict-feedback" aria-live="polite"></p>
+            </div>
+            <ol id="debug-hints" class="debug-hints"></ol>
+            <div class="debug-actions">
+              <button id="debug-hint-btn" class="btn btn-ghost"></button>
+              <button id="debug-solution-btn" class="btn btn-ghost hidden" data-i18n="debugShowSolution"></button>
+            </div>
+            <p id="debug-solution-wait" class="lesson-note"></p>
+            <div id="debug-solution" class="hidden">
+              <p class="lesson-note" data-i18n="debugSolutionNote"></p>
+              <pre id="debug-solution-code" class="debug-solution-code"></pre>
+            </div>
+            <div id="debug-explain" class="hint-box hidden"></div>
+          </section>
           <p id="level-desc" class="level-desc"></p>
           <p id="challenge-goal" class="challenge-goal hidden"></p>
           <details class="concept-box">
@@ -161,6 +185,7 @@
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/lessons.js"></script>
+  <script src="js/debug-missions.js"></script>
   <script src="js/robot-personality.js"></script>
   <script src="js/playback.js"></script>
   <script src="js/game.js"></script>

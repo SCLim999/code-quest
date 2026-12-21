@@ -32,9 +32,9 @@
   function loadTimeStore(key) {
     try {
       const v = JSON.parse(localStorage.getItem(key) || 'null');
-      if (v) return { robot: v.robot || {}, web: v.web || {}, quiz: v.quiz || {} };
+      if (v) return { robot: v.robot || {}, web: v.web || {}, quiz: v.quiz || {}, debug: v.debug || {} };
     } catch (e) { /* ignore */ }
-    return { robot: {}, web: {}, quiz: {} };
+    return { robot: {}, web: {}, quiz: {}, debug: {} };
   }
   function saveTimeStore(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
 
@@ -147,12 +147,16 @@
   function refreshCurrentScreenText() {
     updateTrackDesc();
     if (currentLevel && !gameScreen.classList.contains('hidden')) {
-      levelTitleEl.textContent = levelHeading(LEVELS, currentLevel);
-      levelDescEl.textContent = tr(currentLevel.description);
-      conceptTextEl.textContent = tr(currentLevel.concept_text);
-      hintBox.textContent = tr(currentLevel.hint);
+      levelTitleEl.textContent = isDebug() ? debugHeading(currentLevel) : levelHeading(LEVELS, currentLevel);
+      if (!isDebug()) {
+        levelDescEl.textContent = tr(currentLevel.description);
+        conceptTextEl.textContent = tr(currentLevel.concept_text);
+        hintBox.textContent = tr(currentLevel.hint);
+      }
       updateWorldScrollHint();
-      if (screenView === 'learn') refreshLearnText(); else setTabs();
+      if (isDebug()) renderDebug();
+      else if (screenView === 'learn') refreshLearnText();
+      else setTabs();
     }
     if (!levelSelectScreen.classList.contains('hidden')) renderLevelSelect();
     if (!reportScreen.classList.contains('hidden')) renderReport();
@@ -283,6 +287,27 @@
       });
       levelGridEl.appendChild(card);
     });
+    renderDebugSelect();
+  }
+
+  // Debugging missions unlock when their prerequisite level (a stable level id) is done.
+  function renderDebugSelect() {
+    const grid = document.getElementById('debug-grid');
+    grid.replaceChildren(...DEBUG_MISSIONS.map((m) => {
+      const unlocked = progress.robot.has(m.prereq);
+      const done = !!(debugState[m.id] && debugState[m.id].done);
+      const card = document.createElement('button');
+      card.className = 'level-card debug-card' + (unlocked ? '' : ' locked');
+      card.innerHTML = `
+        <span class="level-num">${escapeHtml(t('debugLabel', m.id))}</span>
+        ${done ? '<span class="done-badge">✅</span>' : ''}
+        <h3>${escapeHtml(tr(m.title))}</h3>
+        <div class="concept-tag">${escapeHtml(unlocked ? tr(m.concept) : t('debugLocked', LEVELS.findIndex((l) => l.id === m.prereq) + 1))}</div>
+      `;
+      card.disabled = !unlocked;
+      card.addEventListener('click', () => { if (unlocked) openDebugMission(m); });
+      return card;
+    }));
   }
 
   function showLevelSelect() {
@@ -429,6 +454,7 @@
     hintBox.classList.add('hidden');
     hintBox.textContent = tr(level.hint);
     nextLevelBtn.classList.add('hidden');
+    showDebugChrome(false);
     showMission();
   }
 
@@ -520,6 +546,16 @@
 
   restoreCodeBtn.addEventListener('click', () => {
     if (!currentLevel || phase === 'waiting') return;
+    if (isDebug()) {
+      if (!confirm(t('confirmRestoreDebug'))) return;
+      stopPlayback();
+      resetWorldVisual();
+      clearExec();
+      editor.value = currentLevel.broken;
+      localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+      updateLineNumbersFor(editor, lineNumbers);
+      return;
+    }
     if (screenView === 'learn') {
       stopPlayback();
       resetWorldVisual();
@@ -697,6 +733,119 @@
     renderChallengeGoal();
   });
 
+  // ---------- Debugging missions (content in js/debug-missions.js) ----------
+  const STORAGE_DEBUG = 'codequest_debug_v1'; // { [missionId]: { cause, hints, runs, solution, done } }
+  const debugState = loadJsonObject(STORAGE_DEBUG);
+  const isDebug = () => !!(currentLevel && typeof currentLevel.id === 'string');
+  const debugHeading = (m) => t('debugLabel', m.id) + ' · ' + tr(m.title);
+  const dbg = () => (debugState[currentLevel.id] = debugState[currentLevel.id] || { hints: 0, runs: 0 });
+  const saveDebug = () => saveJson(STORAGE_DEBUG, debugState);
+  const debugEls = Object.fromEntries(['box', 'objective', 'expected', 'cause-options', 'cause-feedback', 'hints', 'hint-btn',
+    'solution-btn', 'solution-wait', 'solution', 'solution-code', 'explain'].map((k) => [k, document.getElementById('debug-' + k)]));
+  const modeBar = document.querySelector('.mode-bar');
+
+  // A debugging mission uses the game screen without the Learn tab, versions, concept or hint button.
+  function showDebugChrome(on) {
+    debugEls.box.classList.toggle('hidden', !on);
+    [modeBar, conceptBox, hintBtn].forEach((el) => el.classList.toggle('hidden', on));
+    if (on) { hintBox.classList.add('hidden'); challengeGoalEl.classList.add('hidden'); lessonBox.classList.add('hidden'); startMissionBtn.classList.add('hidden'); }
+    restoreCodeBtn.dataset.i18n = on ? 'restoreBroken' : 'restoreCode';
+    restoreCodeBtn.textContent = t(restoreCodeBtn.dataset.i18n);
+  }
+
+  function openDebugMission(m) {
+    stopPlayback();
+    pauseLevelTimer();
+    currentLevel = worldLevel = m;
+    screenView = 'mission';
+    levelSelectScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    nextLevelBtn.classList.add('hidden');
+    showDebugChrome(true);
+    const saved = localStorage.getItem(codeKey(m.id, 'cpp'));
+    editor.value = saved != null ? saved : m.broken;
+    updateLineNumbersFor(editor, lineNumbers);
+    buildWorld(m);
+    clearExec();
+    renderDebug();
+    setStatus('info', t('clickRunPrompt'));
+    startLevelTimer('debug', m.id, levelTimerEl);
+  }
+
+  function renderDebug() {
+    const m = currentLevel;
+    const st = dbg();
+    levelTitleEl.textContent = debugHeading(m);
+    debugEls.objective.textContent = tr(m.objective);
+    debugEls.expected.textContent = tr(m.expected);
+    const rules = challengeRuleList(m.rules);
+    levelDescEl.textContent = rules.length ? t('debugRules', rules.map(ruleText).join(t('ruleJoin'))) : '';
+    levelDescEl.classList.toggle('hidden', !rules.length);
+    restoreCodeBtn.textContent = t('restoreBroken');
+
+    debugEls['cause-options'].replaceChildren(...m.cause.options.map((opt, k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn predict-option' + (st.cause === k ? ' picked' : '');
+      b.setAttribute('aria-pressed', String(st.cause === k));
+      b.textContent = tr(opt);
+      b.addEventListener('click', () => { dbg().cause = k; saveDebug(); renderDebug(); });
+      return b;
+    }));
+    const fb = debugEls['cause-feedback'];
+    if (st.cause == null) fb.textContent = '';
+    else if (!st.done) fb.textContent = t('causePicked');
+    else fb.textContent = st.cause === m.cause.answer ? t('causeRight') : t('causeWrong', tr(m.cause.options[m.cause.answer]));
+
+    // Hints come one at a time: observation, concept, where to look.
+    const labels = t('debugHintLabel');
+    debugEls.hints.replaceChildren(...m.hints.slice(0, st.hints).map((h, k) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = labels[k] + ': ';
+      li.append(b, tr(h));
+      return li;
+    }));
+    const more = st.hints < m.hints.length;
+    debugEls['hint-btn'].disabled = !more;
+    debugEls['hint-btn'].textContent = more ? t('debugHintBtn', st.hints + 1, m.hints.length) : t('debugNoMoreHints');
+
+    // The worked solution only after real attempts: every hint seen and 3 runs.
+    const canSee = st.hints >= m.hints.length && st.runs >= 3;
+    debugEls['solution-btn'].classList.toggle('hidden', !canSee || !!st.solution);
+    debugEls['solution-wait'].textContent = canSee || st.done ? '' : t('debugSolutionWait', st.runs);
+    debugEls.solution.classList.toggle('hidden', !st.solution);
+    debugEls['solution-code'].textContent = m.solution;
+
+    debugEls.explain.classList.toggle('hidden', !st.done);
+    debugEls.explain.textContent = t('debugExplainTitle') + ' ' + tr(m.explain);
+  }
+
+  debugEls['hint-btn'].addEventListener('click', () => {
+    if (!isDebug()) return;
+    const st = dbg();
+    if (st.hints < currentLevel.hints.length) st.hints++;
+    saveDebug();
+    renderDebug();
+  });
+  debugEls['solution-btn'].addEventListener('click', () => {
+    if (!isDebug()) return;
+    dbg().solution = true;
+    saveDebug();
+    renderDebug();
+  });
+
+  function finishDebugRun(status) {
+    const st = dbg();
+    st.runs++;
+    if (status === 'success') {
+      setStatus('success', t('debugSolved'));
+      if (!st.done) { st.done = true; completeLevelTimer(); }
+    }
+    saveDebug();
+    renderDebug();
+  }
+
   // ---------- Running and step-by-step playback ----------
   // The worker runs the whole program once and returns a trace of what happened;
   // a Player (js/playback.js) then shows it step by step.
@@ -713,7 +862,8 @@
 
     const token = ++runToken;
     const level = worldLevel;
-    const target = screenView === 'learn' ? { lessonId: currentLevel.id } : { levelId: currentLevel.id };
+    const target = isDebug() ? { debugId: currentLevel.id }
+      : screenView === 'learn' ? { lessonId: currentLevel.id } : { levelId: currentLevel.id };
     const worker = getWorker();
     worker.onmessage = (e) => {
       if (token !== runToken) return;
@@ -800,17 +950,18 @@
   function finishRun(status, message, ctx = {}) {
     setPhase('done');
     if (screenView === 'learn') { showRunFeedback({ ...ctx, demo: true }); finishLessonRun(status, message); return; }
-    const rules = currentChallengeRules();
+    const rules = isDebug() ? currentLevel.rules : currentChallengeRules();
     if (status === 'success' && rules) {
       const unmet = unmetChallengeRules(rules, lastResult && lastResult.stats);
       if (unmet.length) {
         status = 'incomplete';
-        message = t('challengeUnmet', unmet.map(ruleText).join(t('ruleJoin')));
+        message = t(isDebug() ? 'debugUnmet' : 'challengeUnmet', unmet.map(ruleText).join(t('ruleJoin')));
         ctx = { ...ctx, unmet };
       }
     }
     showRunFeedback(ctx);
     setStatus(status, message);
+    if (isDebug()) { finishDebugRun(status); return; }
     if (status === 'success') {
       completeLevelTimer();
       progress.robot.add(currentLevel.id);

@@ -902,3 +902,23 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   animation: none !important;
   transition: none !important;
 }
+
+/* ---------- Debugging missions ---------- */
+.debug-section-title { margin-top: 28px; color: var(--heading); }
+.debug-expected { margin: 0 0 8px; }
+.debug-hints { margin: 8px 0; padding-left: 1.4em; }
+.debug-hints li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.debug-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.debug-actions .btn { font-size: .85rem; padding: 6px 10px; }
+.debug-actions .btn:disabled { opacity: .6; cursor: default; }
+.debug-solution-code {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: var(--code-bg);
+  color: var(--text);
+  border: var(--line) solid var(--outline);
+  border-radius: var(--radius);
+  font-size: .85rem;
+  overflow-x: auto;
+}
+#debug-explain { margin-top: 10px; }
