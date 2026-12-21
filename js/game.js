@@ -152,6 +152,7 @@
       conceptTextEl.textContent = tr(currentLevel.concept_text);
       hintBox.textContent = tr(currentLevel.hint);
       updateWorldScrollHint();
+      if (screenView === 'learn') refreshLearnText(); else setTabs();
     }
     if (!levelSelectScreen.classList.contains('hidden')) renderLevelSelect();
     if (!reportScreen.classList.contains('hidden')) renderReport();
@@ -204,6 +205,19 @@
   const pauseBtn = document.getElementById('pause-btn');
   const stepBtn = document.getElementById('step-btn');
   const lineHighlight = document.getElementById('line-highlight');
+  const tabLearn = document.getElementById('tab-learn');
+  const tabMission = document.getElementById('tab-mission');
+  const missionModeWrap = document.getElementById('mission-mode-wrap');
+  const missionModeSel = document.getElementById('mission-mode');
+  const lessonBox = document.getElementById('lesson-box');
+  const lessonObjectiveEl = document.getElementById('lesson-objective');
+  const lessonExplainEl = document.getElementById('lesson-explain');
+  const predictQuestionEl = document.getElementById('predict-question');
+  const predictOptionsEl = document.getElementById('predict-options');
+  const predictFeedbackEl = document.getElementById('predict-feedback');
+  const challengeGoalEl = document.getElementById('challenge-goal');
+  const startMissionBtn = document.getElementById('start-mission-btn');
+  const conceptBox = document.querySelector('.concept-box');
   const execPanel = document.getElementById('exec-panel');
   const execEls = Object.fromEntries(['now', 'what', 'robot', 'actions', 'items', 'step', 'vars-title', 'vars', 'note']
     .map((k) => [k, document.getElementById('exec-' + k)]));
@@ -324,6 +338,10 @@
   let currentLevel = null;
   let itemEls = {};
   let robotEl = null;
+  let screenView = 'mission'; // mission | learn (the game screen's two tabs)
+  let worldLevel = null; // what the world shows: the mission level, or the lesson's demo map
+  let lastResult = null;
+  let shownDemoCode = '';
   let phase = 'idle'; // idle | waiting (worker running) | playing | paused | done
   let player = null;
   let lastView = null;
@@ -353,13 +371,7 @@
     hintBox.classList.add('hidden');
     hintBox.textContent = tr(level.hint);
     nextLevelBtn.classList.add('hidden');
-    const saved = localStorage.getItem(codeKey(level.id, 'cpp'));
-    editor.value = saved != null ? saved : tr(level.starter.cpp);
-    updateLineNumbersFor(editor, lineNumbers);
-    buildWorld(level);
-    clearExec();
-    setStatus('info', t('clickRunPrompt'));
-    startLevelTimer('robot', level.id, levelTimerEl);
+    showMission();
   }
 
   function buildWorld(level) {
@@ -414,7 +426,7 @@
 
   function resetWorldVisual() {
     Object.values(itemEls).forEach((el) => el.classList.remove('collected'));
-    placeRobotInstant(currentLevel.start.x, currentLevel.start.y, currentLevel.start.dir);
+    placeRobotInstant(worldLevel.start.x, worldLevel.start.y, worldLevel.start.dir);
     setStatus('info', t('sceneReset'));
   }
 
@@ -424,7 +436,8 @@
   }
 
   wireEditor(editor, lineNumbers, () => {
-    if (currentLevel) localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    // Lesson examples are scratch space: never saved over the mission code.
+    if (currentLevel && screenView === 'mission') localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
     // Highlighted lines and recorded steps belong to the old code.
     if (phase === 'playing' || phase === 'paused' || phase === 'waiting') {
       stopPlayback();
@@ -437,11 +450,181 @@
 
   restoreCodeBtn.addEventListener('click', () => {
     if (!currentLevel || phase === 'waiting') return;
-    stopPlayback();
+    if (screenView === 'learn') {
+      stopPlayback();
+      resetWorldVisual();
+      clearExec();
+      editor.value = shownDemoCode = tr(LESSONS[currentLevel.id].demo.code);
+      updateLineNumbersFor(editor, lineNumbers);
+      return;
+    }
     if (!confirm(t('confirmRestoreRobot'))) return;
-    editor.value = tr(currentLevel.starter.cpp);
+    stopPlayback();
+    resetWorldVisual();
+    clearExec();
+    editor.value = starterFor(currentLevel);
     localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
+  });
+
+  // ---------- Learn / Mission tabs ----------
+  const STORAGE_MISSION_MODE = 'codequest_mission_mode_v1'; // { [levelId]: 'guided' | 'practice' | 'challenge' }
+  const STORAGE_LESSONS = 'codequest_lessons_v1'; // { [levelId]: { picked: optionIndex, watched: true } }
+  function loadJsonObject(key) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || 'null');
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) { return {}; }
+  }
+  function saveJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full or blocked: keep going */ }
+  }
+  const missionModes = loadJsonObject(STORAGE_MISSION_MODE);
+  const lessonState = loadJsonObject(STORAGE_LESSONS);
+
+  const missionModeOf = (level) => (MISSION_MODES.includes(missionModes[level.id]) ? missionModes[level.id] : 'practice');
+  const lessonDone = (id) => !!(lessonState[id] && lessonState[id].watched && lessonState[id].picked != null);
+  function ruleText(r) {
+    if (r.rule === 'uses') return t('ruleUses')[r.arg] || r.arg;
+    if (r.rule === 'maxCalls') return t('ruleMaxCalls', r.arg, r.limit);
+    return t('rule' + r.rule[0].toUpperCase() + r.rule.slice(1), r.limit);
+  }
+  function currentChallengeRules() {
+    if (!currentLevel || missionModeOf(currentLevel) !== 'challenge') return null;
+    return (LESSONS[currentLevel.id] && LESSONS[currentLevel.id].challenge) || {};
+  }
+  function starterFor(level, mode = missionModeOf(level)) {
+    const rules = (LESSONS[level.id] && LESSONS[level.id].challenge) || {};
+    return missionStarter(level, mode, getUiLang(), challengeRuleList(rules).map(ruleText));
+  }
+
+  function setTabs() {
+    const learn = screenView === 'learn';
+    tabLearn.setAttribute('aria-selected', String(learn));
+    tabMission.setAttribute('aria-selected', String(!learn));
+    tabLearn.classList.toggle('active', learn);
+    tabMission.classList.toggle('active', !learn);
+    tabLearn.textContent = t('tabLearn') + (currentLevel && lessonDone(currentLevel.id) ? ' ✓' : '');
+    lessonBox.classList.toggle('hidden', !learn);
+    [levelDescEl, conceptBox, hintBtn, missionModeWrap].forEach((el) => el.classList.toggle('hidden', learn));
+    if (learn) { hintBox.classList.add('hidden'); nextLevelBtn.classList.add('hidden'); }
+    startMissionBtn.classList.toggle('hidden', !learn);
+    restoreCodeBtn.dataset.i18n = learn ? 'restoreExample' : 'restoreCode';
+    restoreCodeBtn.textContent = t(restoreCodeBtn.dataset.i18n);
+    renderChallengeGoal();
+  }
+
+  function renderChallengeGoal() {
+    const rules = screenView === 'mission' ? currentChallengeRules() : null;
+    challengeGoalEl.classList.toggle('hidden', !rules);
+    if (!rules) return;
+    const list = challengeRuleList(rules).map(ruleText);
+    challengeGoalEl.textContent = list.length ? t('challengeGoalTitle') + ' ' + list.join(t('ruleJoin')) : t('challengeFree');
+  }
+
+  function showMission() {
+    stopPlayback();
+    screenView = 'mission';
+    worldLevel = currentLevel;
+    missionModeSel.value = missionModeOf(currentLevel);
+    const saved = localStorage.getItem(codeKey(currentLevel.id, 'cpp'));
+    editor.value = saved != null ? saved : starterFor(currentLevel);
+    updateLineNumbersFor(editor, lineNumbers);
+    buildWorld(currentLevel);
+    clearExec();
+    setTabs();
+    setStatus('info', t('clickRunPrompt'));
+    startLevelTimer('robot', currentLevel.id, levelTimerEl);
+  }
+
+  function showLearn() {
+    const lesson = LESSONS[currentLevel.id];
+    if (!lesson) return;
+    stopPlayback();
+    pauseLevelTimer(); // learning time is not mission time
+    screenView = 'learn';
+    worldLevel = lessonDemoLevel(currentLevel.id);
+    editor.value = shownDemoCode = tr(lesson.demo.code);
+    updateLineNumbersFor(editor, lineNumbers);
+    buildWorld(worldLevel);
+    clearExec();
+    setTabs();
+    refreshLearnText();
+    setStatus('info', t('learnStatus'));
+  }
+
+  function refreshLearnText() {
+    if (screenView !== 'learn' || !currentLevel) return;
+    const lesson = LESSONS[currentLevel.id];
+    lessonObjectiveEl.textContent = tr(lesson.objective);
+    lessonExplainEl.replaceChildren(...tr(lesson.explain).split('\n').map((line) => {
+      const p = document.createElement('p');
+      p.textContent = line;
+      return p;
+    }));
+    // The example follows the language only while it is unchanged.
+    if (editor.value === shownDemoCode) {
+      editor.value = shownDemoCode = tr(lesson.demo.code);
+      updateLineNumbersFor(editor, lineNumbers);
+    }
+    renderPredict();
+    setTabs();
+  }
+
+  function renderPredict() {
+    const lesson = LESSONS[currentLevel.id];
+    const state = lessonState[currentLevel.id] || {};
+    predictQuestionEl.textContent = tr(lesson.predict.question);
+    predictOptionsEl.replaceChildren(...lesson.predict.options.map((opt, k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn predict-option' + (state.picked === k ? ' picked' : '');
+      b.setAttribute('aria-pressed', String(state.picked === k));
+      b.textContent = tr(opt);
+      b.addEventListener('click', () => {
+        lessonState[currentLevel.id] = { ...(lessonState[currentLevel.id] || {}), picked: k };
+        saveJson(STORAGE_LESSONS, lessonState);
+        renderPredict();
+        setTabs();
+      });
+      return b;
+    }));
+    if (state.picked == null) { predictFeedbackEl.textContent = ''; return; }
+    if (!state.watched) { predictFeedbackEl.textContent = t('predictPicked'); return; }
+    const right = state.picked === lesson.predict.answer;
+    predictFeedbackEl.textContent = (right ? t('predictRight') : t('predictWrong', tr(lesson.predict.options[lesson.predict.answer])))
+      + ' ' + tr(lesson.predict.why);
+  }
+
+  // A finished lesson demo: show the result, reveal the prediction. No progress, no timer.
+  function finishLessonRun(status, message) {
+    // "Level complete!" would be wrong here: this was only the example.
+    setStatus(status, status === 'success' ? t('demoSuccess') : message);
+    if (editor.value !== shownDemoCode) { predictFeedbackEl.textContent = t('demoEdited'); return; }
+    lessonState[currentLevel.id] = { ...(lessonState[currentLevel.id] || {}), watched: true };
+    saveJson(STORAGE_LESSONS, lessonState);
+    renderPredict();
+    setTabs();
+  }
+
+  tabLearn.addEventListener('click', () => { if (screenView !== 'learn') showLearn(); });
+  tabMission.addEventListener('click', () => { if (screenView !== 'mission') showMission(); });
+  startMissionBtn.addEventListener('click', showMission);
+
+  missionModeSel.addEventListener('change', () => {
+    const from = missionModeOf(currentLevel);
+    const to = missionModeSel.value;
+    const edited = editor.value !== starterFor(currentLevel, from);
+    if (edited && !confirm(t('confirmModeSwitch'))) { missionModeSel.value = from; return; }
+    missionModes[currentLevel.id] = to;
+    saveJson(STORAGE_MISSION_MODE, missionModes);
+    stopPlayback();
+    resetWorldVisual();
+    clearExec();
+    editor.value = starterFor(currentLevel);
+    localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    updateLineNumbersFor(editor, lineNumbers);
+    renderChallengeGoal();
   });
 
   // ---------- Running and step-by-step playback ----------
@@ -457,7 +640,8 @@
     setStatus('info', t('running'));
 
     const token = ++runToken;
-    const level = currentLevel;
+    const level = worldLevel;
+    const target = screenView === 'learn' ? { lessonId: currentLevel.id } : { levelId: currentLevel.id };
     const worker = getWorker();
     worker.onmessage = (e) => {
       if (token !== runToken) return;
@@ -478,13 +662,14 @@
       finishRun('looped', t('runTimeout'));
     }, RUN_TIMEOUT);
 
-    worker.postMessage({ code: editor.value, levelId: level.id, lang: getUiLang() });
+    worker.postMessage({ code: editor.value, ...target, lang: getUiLang() });
   }
 
   function startPlayer(result, mode) {
     const items = { ...itemEls };
+    lastResult = result;
     player = new Player(result, {
-      level: currentLevel,
+      level: worldLevel,
       onStep: (view, step) => {
         if (step.action) {
           setRobotTransform(step.action.x, step.action.y, step.action.dir);
@@ -539,6 +724,15 @@
 
   function finishRun(status, message) {
     setPhase('done');
+    if (screenView === 'learn') { finishLessonRun(status, message); return; }
+    const rules = currentChallengeRules();
+    if (status === 'success' && rules) {
+      const unmet = unmetChallengeRules(rules, lastResult && lastResult.stats);
+      if (unmet.length) {
+        status = 'incomplete';
+        message = t('challengeUnmet', unmet.map(ruleText).join(t('ruleJoin')));
+      }
+    }
     setStatus(status, message);
     if (status === 'success') {
       completeLevelTimer();
@@ -604,13 +798,13 @@
   }
   function renderExec(view) {
     const step = lastStep;
-    if (!view || !currentLevel) {
+    if (!view || !worldLevel) {
       execEls.now.textContent = t('execIdle');
       execEls.what.textContent = '';
-      const s = currentLevel ? currentLevel.start : null;
+      const s = worldLevel ? worldLevel.start : null;
       execEls.robot.textContent = s ? t('execRobotAt', s.x, s.y, t('dirNames')[s.dir]) : '';
       execEls.actions.textContent = '0';
-      execEls.items.textContent = currentLevel ? String(currentLevel.grid.join('').split('*').length - 1) : '';
+      execEls.items.textContent = worldLevel ? String(worldLevel.grid.join('').split('*').length - 1) : '';
       execEls.step.textContent = '—';
       execEls['vars-title'].textContent = '';
       execEls.vars.replaceChildren();

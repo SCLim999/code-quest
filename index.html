@@ -64,7 +64,21 @@
         </div>
       </div>
 
-      <div class="game-body">
+      <div class="mode-bar">
+        <div class="mode-tabs" role="tablist" data-i18n-title="tabsLabel">
+          <button id="tab-learn" class="mode-tab" role="tab" aria-selected="false" aria-controls="game-body" data-i18n="tabLearn"></button>
+          <button id="tab-mission" class="mode-tab" role="tab" aria-selected="true" aria-controls="game-body" data-i18n="tabMission"></button>
+        </div>
+        <label id="mission-mode-wrap" class="mission-mode"><span data-i18n="missionMode"></span>
+          <select id="mission-mode">
+            <option value="guided" data-i18n="modeGuided"></option>
+            <option value="practice" data-i18n="modePractice"></option>
+            <option value="challenge" data-i18n="modeChallenge"></option>
+          </select>
+        </label>
+      </div>
+
+      <div class="game-body" id="game-body">
         <div class="world-panel">
           <div class="world-scroll"><div id="world" class="world"></div></div>
           <p id="world-scroll-hint" class="scroll-hint hidden">↔</p>
@@ -95,7 +109,18 @@
         </div>
 
         <div class="editor-panel">
+          <section id="lesson-box" class="lesson-box hidden">
+            <p class="lesson-goal"><b data-i18n="lessonGoal"></b> <span id="lesson-objective"></span></p>
+            <div id="lesson-explain" class="lesson-explain"></div>
+            <div class="predict-box">
+              <p class="predict-q"><b data-i18n="predictHeading"></b> <span id="predict-question"></span></p>
+              <div id="predict-options" class="predict-options" role="group"></div>
+              <p id="predict-feedback" class="predict-feedback" aria-live="polite"></p>
+            </div>
+            <p class="lesson-note" data-i18n="lessonNote"></p>
+          </section>
           <p id="level-desc" class="level-desc"></p>
+          <p id="challenge-goal" class="challenge-goal hidden"></p>
           <details class="concept-box">
             <summary data-i18n="conceptHeading"></summary>
             <div id="concept-text"></div>
@@ -110,6 +135,7 @@
               <button id="hint-btn" class="btn btn-ghost" data-i18n="hint"></button>
               <button id="restore-code-btn" class="btn btn-ghost" data-i18n="restoreCode"></button>
             </div>
+            <button id="start-mission-btn" class="btn btn-success hidden" data-i18n="startMission"></button>
             <button id="next-level-btn" class="btn btn-success hidden" data-i18n="nextLevel"></button>
           </div>
           <div id="hint-box" class="hint-box hidden"></div>
@@ -129,6 +155,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
+  <script src="js/lessons.js"></script>
   <script src="js/playback.js"></script>
   <script src="js/game.js"></script>
 </body>

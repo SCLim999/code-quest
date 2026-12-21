@@ -152,7 +152,7 @@ const CQ_FULL_WIDTH = '；（），｛｝＝！＜＞＋－＊／';
 function tokenize(src) {
   if (src.length > CQ_LIMITS.maxSource) throw new CqError('tooLong', [], { line: 1, col: 1 });
   const toks = [];
-  let i = 0, line = 1, col = 1, lineStart = true;
+  let i = 0, line = 1, col = 1, lineStart = true, comments = 0;
   const at = () => ({ line, col, off: i });
   const adv = (n) => {
     for (let k = 0; k < n; k++) {
@@ -164,8 +164,9 @@ function tokenize(src) {
     const c = src[i];
     if (c === '\n') { adv(1); continue; }
     if (c === ' ' || c === '\t' || c === '\r' || c === '\u3000' || c === '\u00a0') { adv(1); continue; }
-    if (src.startsWith('//', i)) { while (i < src.length && src[i] !== '\n') adv(1); continue; }
+    if (src.startsWith('//', i)) { comments++; while (i < src.length && src[i] !== '\n') adv(1); continue; }
     if (src.startsWith('/*', i)) {
+      comments++;
       const end = src.indexOf('*/', i + 2);
       adv((end < 0 ? src.length : end + 2) - i);
       continue;
@@ -219,6 +220,7 @@ function tokenize(src) {
     throw new CqError('unexpectedChar', [c], pos);
   }
   toks.push({ t: 'eof', v: '', line, col });
+  toks.comments = comments;
   return toks;
 }
 
@@ -312,7 +314,7 @@ function parse(src) {
       if (is(';')) { next(); fn.body = null; } else fn.body = parseBlock();
       funcs.push(fn);
     }
-    return { funcs };
+    return { funcs, comments: toks.comments };
   }
 
   function parseBlock() {
@@ -618,7 +620,32 @@ function check(program) {
 function compile(src) {
   const program = parse(src);
   const { funcs } = check(program);
-  return { program, funcs };
+  return { program, funcs, stats: codeStats(program) };
+}
+
+// What the code is built from (read from the parsed program, not by searching text):
+// calls per function name, constructs used, own functions, comments. Used by challenge rules.
+function codeStats(program) {
+  const calls = {};
+  const uses = new Set();
+  const walk = (n) => {
+    if (Array.isArray(n)) { n.forEach(walk); return; }
+    if (!n || typeof n !== 'object' || !n.type) return;
+    if (n.type === 'Call') calls[n.name] = (calls[n.name] || 0) + 1;
+    if (['For', 'While', 'DoWhile', 'If'].includes(n.type)) uses.add(n.type);
+    if (n.type === 'If' && n.otherwise) uses.add('IfElse');
+    if (n.type === 'Var' && n.varType === 'bool') uses.add('BoolVar');
+    for (const k of Object.keys(n)) if (n[k] && typeof n[k] === 'object') walk(n[k]);
+  };
+  program.funcs.forEach((f) => walk(f.body));
+  const own = program.funcs.filter((f) => f.body && f.name !== 'main');
+  return {
+    calls,
+    uses: [...uses],
+    functions: own.length,
+    paramFunctions: own.filter((f) => f.params.length > 0).length,
+    comments: program.comments,
+  };
 }
 
 // ---------- Interpreter ----------
@@ -666,8 +693,9 @@ function runProgram(source, level, lang, limits) {
   };
 
   let funcs;
+  let stats = null;
   try {
-    funcs = compile(source).funcs;
+    ({ funcs, stats } = compile(source));
   } catch (e) {
     if (!(e instanceof CqError)) throw e;
     return finish(e);
@@ -879,6 +907,7 @@ function runProgram(source, level, lang, limits) {
       trace,
       truncated,
       instructions,
+      stats,
     };
   }
 }

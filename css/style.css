@@ -777,3 +777,68 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   .robot, .level-card { transition: none; }
   .cell .item { animation: none; }
 }
+
+/* ---------- Learn / Mission tabs ---------- */
+.mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.mode-tabs { display: flex; gap: 6px; }
+.mode-tab {
+  padding: 6px 14px;
+  border: var(--line) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.mode-tab.active { background: var(--selected); color: var(--on-color); }
+.mode-tab:focus-visible, .mission-mode select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mission-mode { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+.mission-mode select {
+  padding: 4px 8px;
+  border: var(--line) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/* ---------- Lesson ---------- */
+.lesson-box {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: var(--line) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: .9rem;
+}
+.lesson-goal { margin: 0 0 8px; color: var(--heading); }
+.lesson-explain p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.predict-box {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: var(--line) dashed var(--heading);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+.predict-q { margin: 0 0 8px; }
+.predict-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.predict-option { font-size: .85rem; padding: 6px 10px; }
+.predict-option.picked { background: var(--selected); color: var(--on-color); }
+.predict-feedback { margin: 8px 0 0; min-height: 1em; }
+.lesson-note { margin: 0; color: var(--muted); font-size: .85rem; }
+.challenge-goal {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: var(--line) dashed var(--heading);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--heading);
+  font-size: .9rem;
+}
