@@ -904,6 +904,7 @@ function runProgram(source, level, lang, limits) {
       actionLog: state.actionLog,
       steps: state.steps,
       errorLine,
+      reason: err ? err.key : state.reason,
       trace,
       truncated,
       instructions,

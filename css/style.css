@@ -842,3 +842,63 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   color: var(--heading);
   font-size: .9rem;
 }
+
+/* ---------- Robot moods and feedback ---------- */
+.robot-emote {
+  position: absolute;
+  top: 0; left: 0;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  pointer-events: none;
+  z-index: 3;
+  transition: transform .32s var(--move);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  font-size: calc(var(--cell-size) * .32);
+  line-height: 1;
+  color: var(--heading);
+}
+.robot-emote span {
+  margin: calc(var(--cell-size) * -.12) calc(var(--cell-size) * -.12) 0 0;
+  padding: 2px 4px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--outline);
+  border-radius: var(--radius);
+  font-size: calc(var(--cell-size) * .3);
+  font-weight: bold;
+}
+.robot.mood-victory { animation: hop .5s steps(4) 2; }
+@keyframes hop {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: calc(var(--cell-size) * -.15); }
+}
+.robot.mood-confused { animation: wobble .6s steps(4) 1; }
+@keyframes wobble {
+  0%, 100% { margin-left: 0; }
+  25%, 75% { margin-left: -2px; }
+  50% { margin-left: 2px; }
+}
+.robot.mood-thinking + .robot-emote span { animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+
+.robot-feedback {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: var(--line) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: .88rem;
+}
+.fb-heading { margin: 0 0 6px; font-size: .9rem; color: var(--heading); }
+.robot-feedback ul { margin: 0; padding-left: 0; list-style: none; }
+.robot-feedback li { margin: 0 0 5px; overflow-wrap: anywhere; }
+.robot-feedback li b { color: var(--heading); }
+.robot-feedback .fb-possible b { color: var(--accent); }
+
+/* Motion off (button in the header, or the system's reduced-motion setting on first visit) */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}

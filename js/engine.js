@@ -66,6 +66,7 @@ function createRunState(level) {
     actionLog: [],
     status: 'running',
     message: '',
+    reason: null, // why the run ended, as a message key (for the robot's feedback)
   };
 }
 
@@ -85,6 +86,7 @@ function bumpStep(state, limit, lang) {
   state.steps++;
   if (state.steps > limit) {
     state.status = 'looped';
+    state.reason = 'tooManySteps';
     state.message = em(lang, 'tooManySteps');
     throw new EngineStop();
   }
@@ -99,6 +101,7 @@ function createApi(state, limit, lang) {
       const ny = state.robot.y + v.dy;
       if (isWallAt(state, nx, ny)) {
         state.status = 'crashed';
+        state.reason = 'hitWall';
         state.message = em(lang, 'hitWall');
         state.actionLog.push({ type: 'crash', x: state.robot.x, y: state.robot.y, dir: state.robot.dir });
         throw new EngineStop();
@@ -129,6 +132,7 @@ function createApi(state, limit, lang) {
       const key = state.robot.x + ',' + state.robot.y;
       if (!state.items.has(key)) {
         state.status = 'error';
+        state.reason = 'nothingToPickUp';
         state.message = em(lang, 'nothingToPickUp');
         throw new EngineStop();
       }
@@ -145,9 +149,11 @@ function finalizeRun(state, lang) {
   if (state.status !== 'running') return;
   if (state.items.size > 0) {
     state.status = 'incomplete';
+    state.reason = 'itemsRemaining';
     state.message = em(lang, 'itemsRemaining', state.items.size);
   } else if (!isGoalAt(state, state.robot.x, state.robot.y)) {
     state.status = 'incomplete';
+    state.reason = 'notAtGoal';
     state.message = em(lang, 'notAtGoal');
   } else {
     state.status = 'success';

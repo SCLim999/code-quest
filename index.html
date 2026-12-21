@@ -21,6 +21,7 @@
         <option value="classic" data-i18n="themeClassic"></option>
         <option value="contrast" data-i18n="themeContrast"></option>
       </select>
+      <button id="motion-btn" class="ui-lang-btn" aria-pressed="false" data-i18n-title="motionLabel"></button>
       <button class="ui-lang-btn" data-uilang="zh">中文</button>
       <button class="ui-lang-btn" data-uilang="en">English</button>
     </div>
@@ -92,6 +93,10 @@
             </label>
           </div>
           <div id="status-box" class="status-box status-info" role="status" aria-live="polite"></div>
+          <section id="robot-feedback" class="robot-feedback hidden" aria-live="polite">
+            <h3 class="fb-heading" data-i18n="fbHeading"></h3>
+            <ul id="robot-feedback-list"></ul>
+          </section>
           <details id="exec-panel" class="exec-panel">
             <summary data-i18n="execHeading"></summary>
             <p id="exec-now" class="exec-now"></p>
@@ -156,6 +161,7 @@
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/lessons.js"></script>
+  <script src="js/robot-personality.js"></script>
   <script src="js/playback.js"></script>
   <script src="js/game.js"></script>
 </body>

@@ -131,7 +131,7 @@
   }
 
   // ---------- UI language (中文 / English) ----------
-  const uiLangButtons = [...document.querySelectorAll('.ui-lang-btn')];
+  const uiLangButtons = [...document.querySelectorAll('.ui-lang-btn[data-uilang]')];
   function updateUiLangButtons() {
     uiLangButtons.forEach((b) => b.classList.toggle('active', b.dataset.uilang === getUiLang()));
   }
@@ -166,8 +166,26 @@
       refreshCurrentScreenText();
       updatePlayButtons();
       renderExec(lastView);
+      updateMotionBtn();
+      if (lastFeedback) renderFeedback(lastFeedback);
     });
   });
+
+  // ---------- Motion on/off (stored; js/theme-boot.js applies it before first paint) ----------
+  const motionBtn = document.getElementById('motion-btn');
+  function updateMotionBtn() {
+    const off = document.documentElement.dataset.motion === 'off';
+    motionBtn.textContent = t(off ? 'motionOff' : 'motionOn');
+    motionBtn.setAttribute('aria-pressed', String(!off));
+  }
+  motionBtn.addEventListener('click', () => {
+    const off = document.documentElement.dataset.motion !== 'off';
+    if (off) document.documentElement.dataset.motion = 'off';
+    else delete document.documentElement.dataset.motion;
+    try { localStorage.setItem('codequest_motion_v1', off ? 'off' : 'on'); } catch (e) { /* not saved, still applied */ }
+    updateMotionBtn();
+  });
+  updateMotionBtn();
 
   // ---------- Visual style (theme) ----------
   const STORAGE_THEME = 'codequest_theme_v1'; // also read by the inline script in index.html
@@ -338,6 +356,46 @@
   let currentLevel = null;
   let itemEls = {};
   let robotEl = null;
+  let emoteEl = null;
+  let lastFeedback = null;
+
+  // ---------- Robot moods and feedback (logic in js/robot-personality.js) ----------
+  const MOOD_GLYPHS = { thinking: '?', happy: '♥', confused: '?', error: '!', victory: '★' };
+  function setMood(mood) {
+    if (!robotEl || !mood) return;
+    ROBOT_MOODS.forEach((m) => robotEl.classList.remove('mood-' + m));
+    robotEl.classList.add('mood-' + mood);
+    emoteEl.className = 'robot-emote mood-' + mood + (MOOD_GLYPHS[mood] ? '' : ' hidden');
+    const badge = document.createElement('span');
+    badge.textContent = MOOD_GLYPHS[mood] || '';
+    emoteEl.replaceChildren(badge);
+    emoteEl.title = t('moodNames')[mood];
+  }
+  const feedbackBox = document.getElementById('robot-feedback');
+  const feedbackList = document.getElementById('robot-feedback-list');
+  function hideFeedback() {
+    lastFeedback = null;
+    feedbackBox.classList.add('hidden');
+  }
+  function renderFeedback(fb) {
+    lastFeedback = fb;
+    feedbackList.replaceChildren(...fb.lines.map((l) => {
+      const li = document.createElement('li');
+      li.className = 'fb-' + l.kind;
+      const label = document.createElement('b');
+      label.textContent = t('fbKind')[l.kind] + ' ';
+      li.append(label, t(l.key, ...l.args));
+      return li;
+    }));
+    feedbackBox.classList.remove('hidden');
+  }
+  // After a run: the robot's mood and what it says. ctx: { unmet, timeout }
+  function showRunFeedback(ctx) {
+    if (!lastResult && !ctx.timeout) { setMood('error'); return; }
+    const fb = robotFeedback(lastResult || {}, worldLevel, ctx);
+    setMood(fb.mood);
+    renderFeedback(fb);
+  }
   let screenView = 'mission'; // mission | learn (the game screen's two tabs)
   let worldLevel = null; // what the world shows: the mission level, or the lesson's demo map
   let lastResult = null;
@@ -400,6 +458,12 @@
     robotEl = document.createElement('div');
     robotEl.className = 'robot';
     worldEl.appendChild(robotEl);
+    // The mood bubble follows the robot but does not turn with it.
+    emoteEl = document.createElement('div');
+    emoteEl.className = 'robot-emote';
+    emoteEl.setAttribute('aria-hidden', 'true');
+    worldEl.appendChild(emoteEl);
+    setMood('idle');
     placeRobotInstant(level.start.x, level.start.y, level.start.dir);
     updateWorldScrollHint();
   }
@@ -411,17 +475,21 @@
   }
 
   function placeRobotInstant(x, y, dir) {
-    robotEl.style.transition = 'none';
+    robotEl.style.transition = emoteEl.style.transition = 'none';
     setRobotTransform(x, y, dir);
     // force reflow so the next transform change animates again
     void robotEl.offsetHeight;
-    robotEl.style.transition = '';
+    robotEl.style.transition = emoteEl.style.transition = '';
     robotEl.classList.remove('crashed');
+    setMood('idle');
+    hideFeedback();
   }
 
   function setRobotTransform(x, y, dir) {
     // --cell-size is smaller on phones, so let CSS do the math
-    robotEl.style.transform = `translate(calc(${x} * var(--cell-size)), calc(${y} * var(--cell-size))) rotate(${DIR_ANGLES[dir]}deg)`;
+    const at = `translate(calc(${x} * var(--cell-size)), calc(${y} * var(--cell-size)))`;
+    robotEl.style.transform = at + ` rotate(${DIR_ANGLES[dir]}deg)`;
+    emoteEl.style.transform = at;
   }
 
   function resetWorldVisual() {
@@ -438,6 +506,8 @@
   wireEditor(editor, lineNumbers, () => {
     // Lesson examples are scratch space: never saved over the mission code.
     if (currentLevel && screenView === 'mission') localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    // The robot's last feedback was about the old code.
+    if (phase === 'done') { setMood('idle'); hideFeedback(); }
     // Highlighted lines and recorded steps belong to the old code.
     if (phase === 'playing' || phase === 'paused' || phase === 'waiting') {
       stopPlayback();
@@ -636,7 +706,9 @@
     resetWorldVisual();
     clearExec();
     nextLevelBtn.classList.add('hidden');
+    lastResult = null;
     setPhase('waiting');
+    setMood('thinking');
     setStatus('info', t('running'));
 
     const token = ++runToken;
@@ -659,7 +731,7 @@
     runTimeoutId = setTimeout(() => {
       if (token !== runToken) return;
       killWorker();
-      finishRun('looped', t('runTimeout'));
+      finishRun('looped', t('runTimeout'), { timeout: true });
     }, RUN_TIMEOUT);
 
     worker.postMessage({ code: editor.value, ...target, lang: getUiLang() });
@@ -680,6 +752,7 @@
         }
         lastView = view;
         lastStep = step;
+        setMood(moodForStep(step));
         renderExec(view);
       },
       onFinish: (status, message) => finishRun(status, message),
@@ -708,6 +781,8 @@
     if (player) player.cancel();
     player = null;
     setPhase('idle');
+    setMood('idle');
+    hideFeedback();
   }
 
   function setPhase(p) {
@@ -722,17 +797,19 @@
     pauseBtn.textContent = t(pauseBtn.dataset.i18n);
   }
 
-  function finishRun(status, message) {
+  function finishRun(status, message, ctx = {}) {
     setPhase('done');
-    if (screenView === 'learn') { finishLessonRun(status, message); return; }
+    if (screenView === 'learn') { showRunFeedback({ ...ctx, demo: true }); finishLessonRun(status, message); return; }
     const rules = currentChallengeRules();
     if (status === 'success' && rules) {
       const unmet = unmetChallengeRules(rules, lastResult && lastResult.stats);
       if (unmet.length) {
         status = 'incomplete';
         message = t('challengeUnmet', unmet.map(ruleText).join(t('ruleJoin')));
+        ctx = { ...ctx, unmet };
       }
     }
+    showRunFeedback(ctx);
     setStatus(status, message);
     if (status === 'success') {
       completeLevelTimer();
