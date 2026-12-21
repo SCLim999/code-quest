@@ -23,14 +23,8 @@
       <div class="level-select-heading">
         <h2 data-i18n="selectLevel"></h2>
         <div class="level-select-actions">
-          <button id="wiki-btn" class="btn btn-ghost" data-i18n="wikiButton"></button>
           <button id="report-btn" class="btn btn-ghost" data-i18n="reportButton"></button>
         </div>
-      </div>
-      <div class="lang-toggle track-tabs">
-        <button class="lang-btn track-tab active" data-track="robot" data-i18n="trackRobot"></button>
-        <button class="lang-btn track-tab" data-track="web" data-i18n="trackWeb"></button>
-        <button class="lang-btn track-tab" data-track="quiz" data-i18n="trackQuiz"></button>
       </div>
       <p id="track-desc"></p>
       <div id="level-grid" class="level-grid"></div>
@@ -46,16 +40,6 @@
       <div id="report-body"></div>
     </section>
 
-    <!-- ===================== WIKI / ILLUSTRATED GUIDE ===================== -->
-    <section id="wiki-screen" class="hidden card">
-      <div class="game-topbar">
-        <button id="wiki-back-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
-        <h2 data-i18n="wikiTitle"></h2>
-        <span></span>
-      </div>
-      <p class="wiki-intro" data-i18n="wikiIntro"></p>
-      <div id="wiki-body"></div>
-    </section>
 
     <!-- ===================== GAME SCREEN ===================== -->
     <section id="game-screen" class="hidden">
@@ -107,78 +91,7 @@
       </div>
     </section>
 
-    <!-- ===================== WEB GAME SCREEN ===================== -->
-    <section id="web-game-screen" class="hidden">
-      <div class="game-topbar">
-        <button id="web-back-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
-        <h2 id="web-level-title"></h2>
-        <div class="topbar-right">
-          <span id="web-level-timer" class="level-timer">⏱ 00:00</span>
-        </div>
-      </div>
 
-      <div class="game-body">
-        <div class="world-panel">
-          <div class="preview-frame-wrap">
-            <iframe id="web-preview" class="web-preview" sandbox="allow-scripts" title="preview"></iframe>
-          </div>
-          <div class="controls-row">
-            <button id="web-run-btn" class="btn btn-primary" data-i18n="runCheck"></button>
-          </div>
-          <div id="web-checklist" class="checklist"></div>
-        </div>
-
-        <div class="editor-panel">
-          <p id="web-level-desc" class="level-desc"></p>
-          <details class="concept-box">
-            <summary data-i18n="conceptHeading"></summary>
-            <div id="web-concept-text"></div>
-            <div id="web-concept-demo" class="concept-demo-wrap"></div>
-          </details>
-          <div id="web-panel-tabs" class="panel-tabs"></div>
-          <div class="editor-wrap">
-            <div id="web-line-numbers" class="line-numbers"></div>
-            <textarea id="web-code-editor" class="code-editor" spellcheck="false"></textarea>
-          </div>
-          <div class="editor-actions">
-            <div>
-              <button id="web-hint-btn" class="btn btn-ghost" data-i18n="hint"></button>
-              <button id="web-restore-btn" class="btn btn-ghost" data-i18n="restoreCode"></button>
-            </div>
-            <button id="web-next-level-btn" class="btn btn-success hidden" data-i18n="nextLevel"></button>
-          </div>
-          <div id="web-hint-box" class="hint-box hidden"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== QUIZ GAME SCREEN ===================== -->
-    <section id="quiz-game-screen" class="hidden">
-      <div class="game-topbar">
-        <button id="quiz-back-btn" class="btn btn-ghost" data-i18n="backToLevels"></button>
-        <h2 id="quiz-level-title"></h2>
-        <div class="topbar-right">
-          <span id="quiz-level-timer" class="level-timer">⏱ 00:00</span>
-        </div>
-      </div>
-
-      <div class="card quiz-card">
-        <details class="concept-box">
-          <summary data-i18n="conceptHeading"></summary>
-          <div id="quiz-concept-text"></div>
-          <div id="quiz-concept-demo" class="concept-demo-wrap"></div>
-        </details>
-        <div class="quiz-question-box">
-          <p id="quiz-question" class="quiz-question"></p>
-          <div id="quiz-options" class="quiz-options"></div>
-          <div id="quiz-feedback" class="quiz-feedback hidden"></div>
-        </div>
-        <div class="editor-actions">
-          <button id="quiz-retry-btn" class="btn btn-ghost hidden" data-i18n="quizRetry"></button>
-          <button id="quiz-next-level-btn" class="btn btn-success hidden" data-i18n="nextLevel"></button>
-        </div>
-      </div>
-    </section>
 
   </main>
 
@@ -190,8 +103,6 @@
   <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
-  <script src="js/web-levels.js"></script>
-  <script src="js/quiz-levels.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
