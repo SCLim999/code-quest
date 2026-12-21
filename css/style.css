@@ -229,6 +229,10 @@
   --drop: 4px;
   /* repaint the colour sprites in the 4 LCD greens */
   --sprite-filter: grayscale(1) contrast(1.3) sepia(1) hue-rotate(40deg) saturate(2.2) brightness(.75);
+  --hl-bg: #8bac0f; /* solid lighter LCD green; the dark stripe marks the line */
+  --hl-opacity: 1;
+  --hl-error-bg: #8bac0f;
+  --hl-error-opacity: 1;
   color-scheme: light;
 }
 
@@ -652,6 +656,7 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 .concept-box div { margin-top: 8px; white-space: pre-wrap; font-size: .9rem; line-height: 1.6; }
 
 .editor-wrap {
+  position: relative; /* for the current-line bar */
   display: flex;
   border: var(--frame) solid var(--outline);
   border-radius: var(--radius);
@@ -677,10 +682,59 @@ main#app { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
   min-height: 240px;
   padding: 10px;
   font: 13px/1.5 var(--font-code);
-  background: var(--code-bg);
+  background: transparent; /* .editor-wrap paints --code-bg, so the line bar can sit behind the text */
+  position: relative;
+  z-index: 1;
   color: var(--code-text);
   caret-color: var(--code-accent);
   tab-size: 2;
+  white-space: pre; /* no soft wrap, so line N is always row N (line numbers and highlight stay aligned) */
+  overflow-x: auto;
+}
+/* the old outline:none hid keyboard focus; show it inside the frame instead */
+.code-editor:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Current line during step-by-step playback: drawn behind the editor text (left is set in JS). */
+.line-highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+  background: var(--hl-bg, var(--accent));
+  opacity: var(--hl-opacity, .22);
+  box-shadow: inset 4px 0 0 var(--accent);
+  z-index: 0;
+}
+.line-highlight.error {
+  background: var(--hl-error-bg, var(--danger));
+  opacity: var(--hl-error-opacity, .3);
+  box-shadow: inset 4px 0 0 var(--danger), inset 0 -2px 0 var(--danger);
+}
+
+/* Execution details (collapsible) */
+.exec-panel {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: var(--line) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: .85rem;
+}
+.exec-panel summary { cursor: pointer; color: var(--heading); }
+.exec-panel summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.exec-now { margin: 8px 0 2px; font-family: var(--font-code); overflow-wrap: anywhere; }
+.exec-what { margin: 0 0 8px; color: var(--text); overflow-wrap: anywhere; }
+.exec-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 8px; }
+.exec-grid dt { color: var(--muted); }
+.exec-grid dd { margin: 0; font-family: var(--font-code); }
+.exec-vars-title { margin: 0 0 2px; color: var(--muted); }
+.exec-vars { list-style: none; margin: 0; padding: 0; font-family: var(--font-code); }
+.exec-vars li { padding: 1px 4px; }
+.exec-vars li.changed { background: var(--warning); color: var(--on-color); }
+.exec-note { margin: 8px 0 0; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .robot { transition: none !important; }
 }
 .code-editor::selection { background: var(--edge-hi); color: var(--on-color); }
 

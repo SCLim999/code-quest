@@ -153,7 +153,7 @@ function tokenize(src) {
   if (src.length > CQ_LIMITS.maxSource) throw new CqError('tooLong', [], { line: 1, col: 1 });
   const toks = [];
   let i = 0, line = 1, col = 1, lineStart = true;
-  const at = () => ({ line, col });
+  const at = () => ({ line, col, off: i });
   const adv = (n) => {
     for (let k = 0; k < n; k++) {
       if (src[i] === '\n') { line++; col = 1; lineStart = true; } else col++;
@@ -248,6 +248,14 @@ function parse(src) {
     throw new CqError('expected', [want, String(tk.v)], tk);
   };
   const expect = (v) => (is(v) ? next() : fail(v));
+  const textBetween = (a, b) => src.slice(a.off, b.off).replace(/\s+/g, ' ').trim();
+  function condition(closing) {
+    const first = peek();
+    const cond = parseExpr();
+    cond.text = textBetween(first, peek());
+    expect(closing);
+    return cond;
+  }
   const expectId = () => (peek().t === 'id' ? next() : fail('@name'));
   const node = (type, tk, props) => ({ type, line: tk.line, col: tk.col, pos: toks.indexOf(tk), ...props });
 
@@ -340,8 +348,7 @@ function parse(src) {
       switch (tk.v) {
         case 'if': {
           next(); expect('(');
-          const cond = parseExpr();
-          expect(')');
+          const cond = condition(')');
           const then = parseStatement();
           let otherwise = null;
           if (is('else')) { next(); otherwise = parseStatement(); }
@@ -349,16 +356,15 @@ function parse(src) {
         }
         case 'while': {
           next(); expect('(');
-          const cond = parseExpr();
-          expect(')');
+          const cond = condition(')');
           return node('While', tk, { cond, body: parseStatement() });
         }
         case 'do': {
           next();
           const body = parseStatement();
           expect('while'); expect('(');
-          const cond = parseExpr();
-          expect(')'); expectSemi();
+          const cond = condition(')');
+          expectSemi();
           return node('DoWhile', tk, { cond, body });
         }
         case 'for': {
@@ -367,8 +373,7 @@ function parse(src) {
           if (isTypeStart()) init = parseVarDecl();
           else if (!is(';')) init = node('ExprStmt', peek(), { expr: parseExpr() });
           expect(';');
-          const cond = is(';') ? null : parseExpr();
-          expect(';');
+          const cond = is(';') ? (next(), null) : condition(';');
           const update = is(')') ? null : parseExpr();
           expect(')');
           return node('For', tk, { init, cond, update, body: parseStatement() });
@@ -787,7 +792,7 @@ function runProgram(source, level, lang, limits) {
   function cond(e, owner) {
     tick(e);
     const result = toBool(evalExpr(e));
-    ev('cond', e, { result, of: owner.type, vars: snapshot() });
+    ev('cond', e, { result, of: owner.type, text: e.text, vars: snapshot() });
     return result;
   }
   function loopBody(s) {

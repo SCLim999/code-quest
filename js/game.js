@@ -163,6 +163,8 @@
       updateUiLangButtons();
       applyStaticI18n();
       refreshCurrentScreenText();
+      updatePlayButtons();
+      renderExec(lastView);
     });
   });
 
@@ -199,6 +201,12 @@
   const worldScrollHintEl = document.getElementById('world-scroll-hint');
   const runBtn = document.getElementById('run-btn');
   const resetBtn = document.getElementById('reset-btn');
+  const pauseBtn = document.getElementById('pause-btn');
+  const stepBtn = document.getElementById('step-btn');
+  const lineHighlight = document.getElementById('line-highlight');
+  const execPanel = document.getElementById('exec-panel');
+  const execEls = Object.fromEntries(['now', 'what', 'robot', 'actions', 'items', 'step', 'vars-title', 'vars', 'note']
+    .map((k) => [k, document.getElementById('exec-' + k)]));
   const restoreCodeBtn = document.getElementById('restore-code-btn');
   const speedRange = document.getElementById('speed-range');
   const statusBox = document.getElementById('status-box');
@@ -316,7 +324,10 @@
   let currentLevel = null;
   let itemEls = {};
   let robotEl = null;
-  let running = false;
+  let phase = 'idle'; // idle | waiting (worker running) | playing | paused | done
+  let player = null;
+  let lastView = null;
+  let lastStep = null;
   let runTimeoutId = null;
   let runToken = 0;
 
@@ -331,6 +342,7 @@
   }
 
   function openLevel(level) {
+    stopPlayback();
     pauseLevelTimer();
     currentLevel = level;
     levelSelectScreen.classList.add('hidden');
@@ -345,6 +357,7 @@
     editor.value = saved != null ? saved : tr(level.starter.cpp);
     updateLineNumbersFor(editor, lineNumbers);
     buildWorld(level);
+    clearExec();
     setStatus('info', t('clickRunPrompt'));
     startLevelTimer('robot', level.id, levelTimerEl);
   }
@@ -412,78 +425,120 @@
 
   wireEditor(editor, lineNumbers, () => {
     if (currentLevel) localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
+    // Highlighted lines and recorded steps belong to the old code.
+    if (phase === 'playing' || phase === 'paused' || phase === 'waiting') {
+      stopPlayback();
+      resetWorldVisual();
+      setStatus('info', t('codeChangedStopped'));
+    }
+    clearExec();
   });
+  editor.addEventListener('scroll', () => placeHighlight(lastView ? lastView.line : 0));
 
   restoreCodeBtn.addEventListener('click', () => {
-    if (!currentLevel || running) return;
+    if (!currentLevel || phase === 'waiting') return;
+    stopPlayback();
     if (!confirm(t('confirmRestoreRobot'))) return;
     editor.value = tr(currentLevel.starter.cpp);
     localStorage.setItem(codeKey(currentLevel.id, 'cpp'), editor.value);
     updateLineNumbersFor(editor, lineNumbers);
   });
 
-  function runCode() {
-    if (running || !currentLevel) return;
-    running = true;
-    runBtn.disabled = true;
-    nextLevelBtn.classList.add('hidden');
+  // ---------- Running and step-by-step playback ----------
+  // The worker runs the whole program once and returns a trace of what happened;
+  // a Player (js/playback.js) then shows it step by step.
+  function startRun(mode) {
+    if (!currentLevel || phase === 'waiting') return;
+    stopPlayback();
     resetWorldVisual();
+    clearExec();
+    nextLevelBtn.classList.add('hidden');
+    setPhase('waiting');
     setStatus('info', t('running'));
 
     const token = ++runToken;
+    const level = currentLevel;
     const worker = getWorker();
-
     worker.onmessage = (e) => {
       if (token !== runToken) return;
       const data = e.data;
-      if (data && data.kind === 'result') {
-        clearTimeout(runTimeoutId);
-        if (isValidRunResult(data, currentLevel)) animateResult(data);
-        else finishRun('error', t('workerError', 'invalid result'));
-      }
+      if (!data || data.kind !== 'result') return;
+      clearTimeout(runTimeoutId);
+      if (!isValidRunResult(data, level)) { finishRun('error', t('workerError', 'invalid result')); return; }
+      startPlayer(data, mode);
     };
     worker.onerror = (err) => {
       if (token !== runToken) return;
       clearTimeout(runTimeoutId);
       finishRun('error', t('workerError', err.message));
     };
-
     runTimeoutId = setTimeout(() => {
       if (token !== runToken) return;
       killWorker();
       finishRun('looped', t('runTimeout'));
     }, RUN_TIMEOUT);
 
-    worker.postMessage({ code: editor.value, levelId: currentLevel.id, lang: getUiLang() });
+    worker.postMessage({ code: editor.value, levelId: level.id, lang: getUiLang() });
   }
 
-  function animateResult(data) {
-    const speedMs = () => 620 - Number(speedRange.value) * 55;
-    let i = 0;
+  function startPlayer(result, mode) {
     const items = { ...itemEls };
-
-    function step() {
-      if (i >= data.actionLog.length) {
-        finishRun(data.status, data.message);
-        return;
-      }
-      const action = data.actionLog[i++];
-      setRobotTransform(action.x, action.y, action.dir);
-      if (action.type === 'crash') {
-        robotEl.classList.add('crashed');
-      } else if (action.type === 'pickup') {
-        const key = action.x + ',' + action.y;
-        if (items[key]) items[key].classList.add('collected');
-      }
-      setTimeout(step, speedMs());
+    player = new Player(result, {
+      level: currentLevel,
+      onStep: (view, step) => {
+        if (step.action) {
+          setRobotTransform(step.action.x, step.action.y, step.action.dir);
+          if (step.action.type === 'crash') robotEl.classList.add('crashed');
+          if (step.action.type === 'pickup' && items[step.action.x + ',' + step.action.y]) {
+            items[step.action.x + ',' + step.action.y].classList.add('collected');
+          }
+        }
+        lastView = view;
+        lastStep = step;
+        renderExec(view);
+      },
+      onFinish: (status, message) => finishRun(status, message),
+      delayFor: (step, p) => {
+        const base = 620 - Number(speedRange.value) * 55;
+        if (step.action) return base;
+        // Long traces (big loops) fast-forward between robot moves.
+        return p.steps.length > 600 ? 0 : Math.round(base * 0.35);
+      },
+    });
+    execEls.note.classList.toggle('hidden', !result.truncated);
+    if (mode === 'step') {
+      setPhase('paused');
+      execPanel.open = true;
+      setStatus('info', t('stepMode'));
+      player.next();
+    } else {
+      setPhase('playing');
+      player.play();
     }
-    if (data.actionLog.length === 0) finishRun(data.status, data.message);
-    else step();
+  }
+
+  function stopPlayback() {
+    runToken++; // ignore a result that is still on its way
+    clearTimeout(runTimeoutId);
+    if (player) player.cancel();
+    player = null;
+    setPhase('idle');
+  }
+
+  function setPhase(p) {
+    phase = p;
+    updatePlayButtons();
+  }
+  function updatePlayButtons() {
+    runBtn.disabled = phase === 'waiting';
+    stepBtn.disabled = phase === 'waiting';
+    pauseBtn.disabled = phase !== 'playing' && phase !== 'paused';
+    pauseBtn.dataset.i18n = phase === 'paused' ? 'resume' : 'pause';
+    pauseBtn.textContent = t(pauseBtn.dataset.i18n);
   }
 
   function finishRun(status, message) {
-    running = false;
-    runBtn.disabled = false;
+    setPhase('done');
     setStatus(status, message);
     if (status === 'success') {
       completeLevelTimer();
@@ -495,9 +550,118 @@
     }
   }
 
-  runBtn.addEventListener('click', runCode);
-  resetBtn.addEventListener('click', () => { if (!running) resetWorldVisual(); });
-  backBtn.addEventListener('click', () => { if (!running) showLevelSelect(); });
+  // ---------- Current-line highlight (a bar behind the editor text, never inside it) ----------
+  function placeHighlight(line) {
+    const errorStep = lastStep && lastStep.ev && lastStep.ev.t === 'error';
+    if (!line) { lineHighlight.classList.add('hidden'); return; }
+    const cs = getComputedStyle(editor);
+    const lh = parseFloat(cs.lineHeight);
+    const top = editor.offsetTop + parseFloat(cs.paddingTop) + (line - 1) * lh - editor.scrollTop;
+    const visible = top >= editor.offsetTop - 1 && top + lh <= editor.offsetTop + editor.clientHeight + 1;
+    lineHighlight.style.left = editor.offsetLeft + 'px';
+    lineHighlight.style.transform = `translateY(${top}px)`;
+    lineHighlight.style.height = lh + 'px';
+    lineHighlight.classList.toggle('error', !!errorStep);
+    lineHighlight.classList.toggle('hidden', !visible);
+  }
+  function scrollLineIntoView(line) {
+    const lh = parseFloat(getComputedStyle(editor).lineHeight);
+    const y = (line - 1) * lh;
+    if (y < editor.scrollTop) editor.scrollTop = y;
+    else if (y + lh * 2 > editor.scrollTop + editor.clientHeight) editor.scrollTop = y + lh * 2 - editor.clientHeight;
+  }
+
+  // ---------- Execution details panel ----------
+  function clearExec() {
+    lastView = null;
+    lastStep = null;
+    placeHighlight(0);
+    execEls.note.classList.add('hidden');
+    renderExec(null);
+  }
+  const showValue = (v) => (v == null ? '?' : String(v));
+  function describeStep(step) {
+    const ev = step.ev;
+    if (!ev) return step.action && step.action.type === 'crash' ? t('evCrash') : '';
+    switch (ev.t) {
+      case 'stmt': return t('evStmt')[ev.kind] || '';
+      case 'cond': {
+        const then = t('evCondThen')[ev.of === 'If' ? 'If' : 'loop'][ev.result ? 0 : 1];
+        return t('evCond', ev.text, String(ev.result), then);
+      }
+      case 'var':
+        if (ev.declared) return ev.value == null ? t('evDeclareEmpty', ev.name) : t('evDeclare', ev.name, showValue(ev.value));
+        return t('evAssign', ev.name, showValue(ev.value));
+      case 'call':
+        if (ev.name === 'main') return t('evCallMain');
+        return t('evCall', ev.name, Object.entries(ev.args || {}).map(([k, v]) => `${k} = ${showValue(v)}`).join(', '));
+      case 'return': return t('evReturn', ev.name, ev.value);
+      case 'robot': return t('evRobot')[ev.action] || ev.action;
+      case 'end': return t('evEnd');
+      case 'error': return ev.message || '';
+      default: return '';
+    }
+  }
+  function renderExec(view) {
+    const step = lastStep;
+    if (!view || !currentLevel) {
+      execEls.now.textContent = t('execIdle');
+      execEls.what.textContent = '';
+      const s = currentLevel ? currentLevel.start : null;
+      execEls.robot.textContent = s ? t('execRobotAt', s.x, s.y, t('dirNames')[s.dir]) : '';
+      execEls.actions.textContent = '0';
+      execEls.items.textContent = currentLevel ? String(currentLevel.grid.join('').split('*').length - 1) : '';
+      execEls.step.textContent = '—';
+      execEls['vars-title'].textContent = '';
+      execEls.vars.replaceChildren();
+      return;
+    }
+    const lines = editor.value.split('\n');
+    execEls.now.textContent = view.line ? t('execLine', view.line, (lines[view.line - 1] || '').trim()) : '';
+    execEls.what.textContent = step ? describeStep(step) : '';
+    execEls.robot.textContent = t('execRobotAt', view.robot.x, view.robot.y, t('dirNames')[view.robot.dir]);
+    execEls.actions.textContent = String(view.actions);
+    execEls.items.textContent = String(view.items);
+    execEls.step.textContent = `${view.index} / ${view.total}`;
+    execEls['vars-title'].textContent = t('execVarsIn', view.fn || 'main');
+    const entries = Object.entries(view.vars);
+    execEls.vars.replaceChildren(...(entries.length ? entries : [[null]]).map(([k, v]) => {
+      const li = document.createElement('li');
+      if (k === null) { li.textContent = t('execNoVars'); return li; }
+      const name = document.createElement('code');
+      name.textContent = k;
+      li.append(name, ' = ', v == null ? t('execNoValue') : String(v));
+      if (step && step.ev && step.ev.t === 'var' && step.ev.name === k) li.className = 'changed';
+      return li;
+    }));
+    if (view.line) scrollLineIntoView(view.line);
+    placeHighlight(view.line);
+  }
+
+  runBtn.addEventListener('click', () => startRun('play'));
+  pauseBtn.addEventListener('click', () => {
+    if (!player) return;
+    if (phase === 'playing') { player.pause(); setPhase('paused'); setStatus('info', t('paused')); }
+    else if (phase === 'paused') { setPhase('playing'); setStatus('info', t('running')); player.play(); }
+  });
+  stepBtn.addEventListener('click', () => {
+    if (phase === 'waiting') return;
+    if (player && (phase === 'playing' || phase === 'paused')) {
+      if (phase === 'playing') { player.pause(); setPhase('paused'); }
+      execPanel.open = true;
+      setStatus('info', t('stepMode'));
+      player.next();
+      return;
+    }
+    startRun('step');
+  });
+  resetBtn.addEventListener('click', () => {
+    if (!currentLevel) return;
+    stopPlayback();
+    resetWorldVisual();
+    clearExec();
+  });
+  backBtn.addEventListener('click', () => { stopPlayback(); showLevelSelect(); });
   hintBtn.addEventListener('click', () => hintBox.classList.toggle('hidden'));
   nextLevelBtn.addEventListener('click', () => {
     const idx = LEVELS.findIndex((l) => l.id === currentLevel.id);

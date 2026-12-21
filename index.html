@@ -70,12 +70,28 @@
           <p id="world-scroll-hint" class="scroll-hint hidden">↔</p>
           <div class="controls-row">
             <button id="run-btn" class="btn btn-primary" data-i18n="run"></button>
+            <button id="pause-btn" class="btn" data-i18n="pause" disabled></button>
+            <button id="step-btn" class="btn" data-i18n="step"></button>
             <button id="reset-btn" class="btn" data-i18n="resetScene"></button>
             <label class="speed-label"><span data-i18n="speed"></span>
               <input type="range" id="speed-range" min="1" max="10" value="5">
             </label>
           </div>
-          <div id="status-box" class="status-box status-info"></div>
+          <div id="status-box" class="status-box status-info" role="status" aria-live="polite"></div>
+          <details id="exec-panel" class="exec-panel">
+            <summary data-i18n="execHeading"></summary>
+            <p id="exec-now" class="exec-now"></p>
+            <p id="exec-what" class="exec-what"></p>
+            <dl class="exec-grid">
+              <dt data-i18n="execRobot"></dt><dd id="exec-robot"></dd>
+              <dt data-i18n="execActions"></dt><dd id="exec-actions"></dd>
+              <dt data-i18n="execItems"></dt><dd id="exec-items"></dd>
+              <dt data-i18n="execStep"></dt><dd id="exec-step"></dd>
+            </dl>
+            <p id="exec-vars-title" class="exec-vars-title"></p>
+            <ul id="exec-vars" class="exec-vars"></ul>
+            <p id="exec-note" class="exec-note hidden" data-i18n="execTruncated"></p>
+          </details>
         </div>
 
         <div class="editor-panel">
@@ -85,8 +101,9 @@
             <div id="concept-text"></div>
           </details>
           <div class="editor-wrap">
+            <div id="line-highlight" class="line-highlight hidden" aria-hidden="true"></div>
             <div id="line-numbers" class="line-numbers"></div>
-            <textarea id="code-editor" class="code-editor" spellcheck="false"></textarea>
+            <textarea id="code-editor" class="code-editor" spellcheck="false" wrap="off" data-i18n-title="editorLabel"></textarea>
           </div>
           <div class="editor-actions">
             <div>
@@ -112,6 +129,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
+  <script src="js/playback.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
