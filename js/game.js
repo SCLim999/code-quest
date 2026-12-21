@@ -226,7 +226,7 @@
     const doneSet = progressSetFor(currentTrack);
     levelGridEl.innerHTML = '';
     levels.forEach((level, index) => {
-      const unlocked = index === 0 || doneSet.has(levels[index - 1].id);
+      const unlocked = index === 0 || doneSet.has(level.id) || doneSet.has(levels[index - 1].id); // finished levels stay open even if reordered
       const done = doneSet.has(level.id);
       const card = document.createElement('button');
       card.className = 'level-card' + (unlocked ? '' : ' locked');
@@ -267,7 +267,7 @@
       let completedCount = 0;
       const rows = levels
         .map((level, index) => {
-          const unlocked = index === 0 || doneSet.has(levels[index - 1].id);
+          const unlocked = index === 0 || doneSet.has(level.id) || doneSet.has(levels[index - 1].id); // finished levels stay open even if reordered
           const done = doneSet.has(level.id);
           let statusText;
           let seconds = null;
