@@ -3,12 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title data-i18n="pageTitle">Code Quest — 玩着学编程</title>
   <link rel="stylesheet" href="css/style.css">
-  <script>
-    // Apply the saved style before first paint, so the page never flashes the default look.
-    try { const th = localStorage.getItem('codequest_theme_v1'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
-  </script>
+  <script src="js/theme-boot.js"></script>
 </head>
 <body>
   <header class="app-header">
@@ -62,7 +60,7 @@
         <h2 id="level-title"></h2>
         <div class="topbar-right">
           <span id="level-timer" class="level-timer">⏱ 00:00</span>
-          <span class="lang-btn active">C++</span>
+          <span class="lang-btn active" data-i18n-title="cppSubset">C++</span>
         </div>
       </div>
 
@@ -114,7 +112,6 @@
   <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
-  <script src="js/cpp.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

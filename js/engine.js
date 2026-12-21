@@ -155,7 +155,21 @@ function finalizeRun(state, lang) {
   }
 }
 
+// The page only acts on worker results that have this exact shape and stay on the map.
+const RUN_STATUSES = ['success', 'incomplete', 'crashed', 'looped', 'error'];
+const ACTION_TYPES = ['move', 'turn', 'pickup', 'crash'];
+function isValidRunResult(data, level) {
+  if (!data || data.kind !== 'result' || !RUN_STATUSES.includes(data.status)) return false;
+  if (typeof data.message !== 'string' || !Array.isArray(data.actionLog)) return false;
+  if (data.actionLog.length > (level.maxSteps || 400) + 1) return false;
+  const h = level.grid.length;
+  const w = level.grid[0].length;
+  return data.actionLog.every((a) => a && ACTION_TYPES.includes(a.type)
+    && Number.isInteger(a.x) && Number.isInteger(a.y) && a.x >= 0 && a.y >= 0 && a.x < w && a.y < h
+    && Number.isInteger(a.dir) && a.dir >= 0 && a.dir <= 3);
+}
+
 // Node/worker environments without `module` will just skip this.
 if (typeof module !== 'undefined') {
-  module.exports = { createRunState, createApi, finalizeRun, EngineStop, DIR_ANGLES, em };
+  module.exports = { createRunState, createApi, finalizeRun, EngineStop, DIR_ANGLES, em, isValidRunResult };
 }

@@ -65,45 +65,74 @@ fonts/                  像素字体 Fusion Pixel Font 12px 简体中文版 + �
 js/i18n.js              界面文字的中英文对照表 + t()/tr() 辅助函数
 js/engine.js            机器人闯关的纯逻辑引擎(网格模拟,无 DOM 依赖)
 js/levels.js            机器人闯关的 10 个关卡定义(标题/说明/提示/起始代码双语)
-js/cpp.js               C++ 风格代码 → JavaScript 的翻译(之后交给 js-worker 运行)
-js/js-worker.js         在独立 Worker 里执行翻译后的代码
+js/interpreter.js       教学用 C++ 子集的解释器:词法 → 语法树 → 检查 → 执行,并记录执行轨迹
+js/js-worker.js         在独立 Worker 里调用解释器运行学生代码
+js/theme-boot.js        页面绘制前套用保存的画风(避免闪一下默认画风)
 js/game.js              页面逻辑:关卡选择、语言/画风切换、机器人动画回放、进度保存
-tests/cpp.test.js       自检:翻译器、分号检查、10 关参考解法、课程顺序
+tests/cpp.test.js       关卡自检:分号检查、初始代码、10 关参考解法、课程顺序
+tests/interpreter.test.js 解释器自检:整数/布尔规则、作用域、函数、不支持的语法、限制、执行轨迹
 ```
 
-## C++ 模式
+## 教学用 C++ 子集
 
-编辑器里直接写 C++ 风格代码:
+编辑器里写的是 **教学用 C++ 子集**(Educational C++ Subset):语法和标准 C++ 一样,但只包含
+游戏需要的部分。代码由 `js/interpreter.js` 解释执行,**不会被转换成 JavaScript**,所以只能
+使用下面这些语法和机器人指令。
 
 ```cpp
 #include <iostream>
 using namespace std;
 
-void walk(int n) {
-  for (int i = 0; i < n; i++) moveForward();
-}
+void walk(int n);          // 先声明,后面再定义
 
 int main() {
   walk(3);
   return 0;
 }
+
+void walk(int n) {
+  for (int i = 0; i < n; i++) moveForward();
+}
 ```
 
-- 支持:`int/bool/double/auto/string` 等类型的变量、带类型的函数和参数、函数声明
-  (原型)、`#include` / `using namespace`、`main()`(写了就会自动执行;不写
-  也行,直接写语句)。
-- 和真的 C++ 一样,漏写分号 `;` 会报错并指出第几行。
-- 不是真的 C++ 编译器——代码会被翻译成 JavaScript 再运行。所以不支持
-  `cout`、指针、类、整数除法(`7 / 2` 得到 3.5),报错信息也是 JavaScript 的。
+**支持:**`int main()`;`int` / `bool` / `void`、`const`;函数里的变量;整数和 `true`/`false`;
+`+ - * / %`、比较、`! && ||`、`= += -= *= /= %=`、`++ --`;`if / else`、`while`、`do ... while`、
+`for`、`break`、`continue`;带类型参数的函数、函数声明(原型)、`return`;`//` 和 `/* */` 注释。
+`#include <...>` 和 `using namespace std;` 可以写,但不起作用(机器人指令一直都在)。
+
+**和标准 C++ 一样的规则:**
+- 每条语句以分号 `;` 结尾,漏写会报错并指出第几行。`if (...)`、`for (...)`、`while (...)` 和函数头后面
+  不加分号。
+- 区分大小写:`turnright()` 会报错,并提示「是想写 turnRight 吗?」。
+- 先声明后使用:函数要写在调用它的地方之前,或先写一行声明 `void walk(int n);`。
+- 整数除法会截断:`7 / 2` 是 `3`,`-7 / 2` 是 `-3`;除以 0 会报错。
+- 变量有作用域:`for (int i ...)` 里的 `i` 在循环外不能用;同一层大括号里不能重复声明。
+- 函数参数是复制进去的值;`void` 函数不能 `return` 一个值,也不能当作值使用。
+
+**和标准 C++ 不同的地方:**
+- 不支持:`double`/`float`/`char`/`string`/`auto` 等其他类型、字符串、数组、指针、引用、
+  `class`/`struct`、`switch`、`cout`/`cin`、全局变量、`?:`、位运算、`std::`。写了会报错说明
+  「不在教学子集里」,不会被执行。
+- `moveForward()` 等是本游戏自带的机器人指令,不是标准 C++ 库函数。
+- `int` 溢出时按 32 位回绕(`2147483647 + 1` 变成 `-2147483648`);标准 C++ 里这是未定义行为。
+- 使用还没赋值的变量会直接报错;标准 C++ 里会得到一个随机值。
+- 只有声明、没有定义的函数一定报错;标准 C++ 只在真的调用时才在链接阶段报错。
+- 报错信息是本游戏自己的中英文说明,不是编译器的原文。
 
 ## 关于死循环保护
 
-学生写的代码在**独立的 Web Worker** 里运行,不会卡住页面主线程:
+学生写的代码由解释器在**独立的 Web Worker** 里运行,不会卡住页面:
 
-- 调用一次机器人指令算一步,超过步数上限(默认 400)会主动停止并
-  提示「可能是死循环」;另外主线程还设置了执行超时(4 秒),超时会
-  `worker.terminate()` 强制结束,这对纯 CPU 死循环(例如 `while(true){}`,完全
-  不调用任何机器人指令)也有效。
+- 机器人每做一个动作算一步,超过步数上限(默认 400)会停止并提示「可能是死循环」。
+- 解释器自己也有上限:最多执行 100000 条语句/条件判断、函数调用最多嵌套 200 层、代码最多
+  20000 个字符、执行轨迹最多记录 5000 个事件(只截断轨迹,不影响机器人动作)。
+  `while (true) {}` 这样不调用机器人指令的死循环也会被及时停下。
+- 主线程还有 4 秒超时,超时会 `worker.terminate()` 强制结束,作为最后一道保险。
+- 页面只接受格式正确、位置不出地图的运行结果。
+
+**安全边界:** 学生代码不会变成 JavaScript,只能调用 7 个机器人指令,碰不到网页、网络、
+浏览器存储等;`index.html` 还设置了 Content-Security-Policy(只允许加载本站文件、禁止网络
+请求)。这不是经过安全审计的沙箱;静态托管时 `<meta>` 里的 CSP 也管不到 Worker 本身。
 
 ## 本地运行 / 部署
 
@@ -135,10 +164,11 @@ npx serve .
   可以只写 `zh`,`tr()` 会自动用 `zh` 兜底。
 - 可选 `maxSteps`:覆盖默认的 400 步上限(循环很多的关卡可以调大)。
 
-然后在 `tests/cpp.test.js` 的 `solutions` 里加上这一关的参考解法(按 `id`),运行:
+然后在 `tests/cpp.test.js` 的 `solutions` 里加上这一关的参考解法(按 `id`),运行全部测试:
 
 ```bash
 node tests/cpp.test.js
+node tests/interpreter.test.js
 ```
 
 测试会用引擎(`engine.js`,纯逻辑、不依赖 DOM)真的跑一遍每关的参考解法,确认地图能

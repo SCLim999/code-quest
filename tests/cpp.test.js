@@ -1,53 +1,45 @@
-// Self-check for the C++ mode. Run: node tests/cpp.test.js
+// Self-check for the C++ levels. Run: node tests/cpp.test.js
+// (Interpreter details are in tests/interpreter.test.js.)
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
-const { cppToJs } = require('../js/cpp.js');
-const { createRunState, createApi, finalizeRun } = require('../js/engine.js');
+const { runProgram, compile } = require('../js/interpreter.js');
 const LEVELS = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/levels.js'), 'utf8') + ';LEVELS');
 
 function runCpp(levelId, cpp) {
-  const level = LEVELS.find((l) => l.id === levelId);
-  const state = createRunState(level);
-  const api = createApi(state, level.maxSteps || 400, 'en');
-  const names = Object.keys(api);
-  new Function(...names, cppToJs(cpp))(...names.map((n) => api[n]));
-  finalizeRun(state, 'en');
-  return state.status;
+  return runProgram(cpp, LEVELS.find((l) => l.id === levelId), 'en').status;
 }
 const missingLine = (src) => {
-  try { cppToJs(src); return null; } catch (e) { return e.cppLine; }
+  try { compile(src); return null; } catch (e) { return e.key === 'missingSemicolon' ? e.args[0] : 'other:' + e.key; }
 };
+const inMain = (body) => 'int main() {\n' + body + '\n  return 0;\n}';
 
-// Translator basics; line count must not change so error line numbers match.
-const src = '#include <iostream>\nusing namespace std;\nvoid go(int n);\nint main() {\n  for (int i = 0; i < 2; i++) {}\n  return 0;\n}';
-const js = cppToJs(src);
-assert.strictEqual(js.split('\n').length, src.split('\n').length + 1); // + the main(); call
-assert.match(js, /function main\(\) \{/);
-assert.match(js, /for \(let i = 0;/);
-assert.doesNotMatch(js, /#include|using namespace|void go/);
-assert.match(cppToJs('void walk(const int n, bool b)\n{'), /^function walk\(n, b\)\n\{$/);
-assert.strictEqual(cppToJs('if (isItemHere()) pickUp();'), 'if (isItemHere()) pickUp();');
-assert.match(cppToJs('void side() { // comment\n}'), /^function side\(\) \{/);
+// Accepted C++ lines: #include, using namespace std, prototypes, const parameters, brace on its own line.
+assert.strictEqual(missingLine('#include <iostream>\nusing namespace std;\nvoid go(int n);\nint main() {\n  for (int i = 0; i < 2; i++) {}\n  return 0;\n}\nvoid go(int n) {}'), null);
+assert.strictEqual(missingLine('void walk(const int n, bool b)\n{\n}\nint main() {\n  walk(1, true);\n  return 0;\n}'), null);
+assert.strictEqual(missingLine(inMain('  if (isItemHere()) pickUp();')), null);
+assert.strictEqual(missingLine('void side() { // comment\n}\nint main() {\n  return 0;\n}'), null);
 
-// Missing semicolons are errors, with the right line number.
+// Missing semicolons are errors, with the line number of the statement.
 assert.strictEqual(missingLine('int main() {\n  moveForward()\n  return 0;\n}'), 2);
 assert.strictEqual(missingLine('int main() {\n  moveForward();\n  return 0\n}'), 3);
-assert.strictEqual(missingLine('moveForward() // go'), 1);
-assert.strictEqual(missingLine('int i = 0\n'), 1);
-assert.strictEqual(missingLine('for (int i = 0; i < 3; i++)\n  moveForward();'), null);
-assert.strictEqual(missingLine('if (isWallAhead())\n  turnLeft();\nelse\n  moveForward();'), null);
-assert.strictEqual(missingLine('void side()\n{\n}'), null);
-assert.strictEqual(missingLine('/* a comment\n   that ends with words */\nmoveForward();'), null);
-assert.strictEqual(missingLine('do {\n  moveForward();\n} while (!isWallAhead());'), null);
+assert.strictEqual(missingLine('int main() {\n  moveForward() // go\n}'), 2);
+assert.strictEqual(missingLine('int main() {\n  int i = 0\n}'), 2);
+assert.strictEqual(missingLine(inMain('  for (int i = 0; i < 3; i++)\n    moveForward();')), null);
+assert.strictEqual(missingLine(inMain('  if (isWallAhead())\n    turnLeft();\n  else\n    moveForward();')), null);
+assert.strictEqual(missingLine('void side()\n{\n}\nint main() {\n  return 0;\n}'), null);
+assert.strictEqual(missingLine('/* a comment\n   that ends with words */\nint main() {\n  moveForward();\n  return 0;\n}'), null);
+assert.strictEqual(missingLine(inMain('  do {\n    moveForward();\n  } while (!isWallAhead());')), null);
+// A condition split over two lines is fine (the old line-based check got this wrong).
+assert.strictEqual(missingLine(inMain('  if (isWallAhead() &&\n      isItemHere()) pickUp();')), null);
 
-// Every starter is real C++-style code that translates.
+// Every starter is valid code in the subset, with main(), and not JavaScript.
 LEVELS.forEach((l) => ['zh', 'en'].forEach((ui) => {
-  const s = l.starter.cpp[ui];
-  assert.match(s, /int main\(\) \{/, `level ${l.id} starter has no main()`);
-  assert.doesNotMatch(s.replace(/\/\/.*/g, ''), /\bfunction\b|\blet\b/, `level ${l.id} starter is not C++`);
-  new Function(cppToJs(s));
+  const st = l.starter.cpp[ui];
+  assert.match(st, /int main\(\) \{/, `level ${l.id} starter has no main()`);
+  assert.doesNotMatch(st.replace(/\/\/.*/g, ''), /\bfunction\b|\blet\b/, `level ${l.id} starter is not C++`);
+  assert.doesNotThrow(() => compile(st), `level ${l.id} ${ui} starter does not compile`);
 }));
 
 // Every level can be cleared with the C++ idea it teaches. Keyed by level id (ids stay with their maps).

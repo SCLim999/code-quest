@@ -320,7 +320,7 @@
   let runTimeoutId = null;
   let runToken = 0;
 
-  // C++-style code is translated to JS (js/cpp.js) and run in this worker.
+  // Student code is interpreted (js/interpreter.js) inside this worker.
   let jsWorker = null;
   function getWorker() {
     if (!jsWorker) jsWorker = new Worker('js/js-worker.js');
@@ -424,14 +424,6 @@
 
   function runCode() {
     if (running || !currentLevel) return;
-    let jsCode;
-    try {
-      jsCode = cppToJs(editor.value);
-    } catch (err) {
-      resetWorldVisual();
-      setStatus('error', err.cppLine ? t('missingSemicolon', err.cppLine) : t('workerError', err.message));
-      return;
-    }
     running = true;
     runBtn.disabled = true;
     nextLevelBtn.classList.add('hidden');
@@ -444,9 +436,10 @@
     worker.onmessage = (e) => {
       if (token !== runToken) return;
       const data = e.data;
-      if (data.kind === 'result') {
+      if (data && data.kind === 'result') {
         clearTimeout(runTimeoutId);
-        animateResult(data);
+        if (isValidRunResult(data, currentLevel)) animateResult(data);
+        else finishRun('error', t('workerError', 'invalid result'));
       }
     };
     worker.onerror = (err) => {
@@ -461,7 +454,7 @@
       finishRun('looped', t('runTimeout'));
     }, RUN_TIMEOUT);
 
-    worker.postMessage({ code: jsCode, levelId: currentLevel.id, lang: getUiLang() });
+    worker.postMessage({ code: editor.value, levelId: currentLevel.id, lang: getUiLang() });
   }
 
   function animateResult(data) {

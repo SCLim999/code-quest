@@ -1,39 +1,16 @@
-/* Runs student JavaScript in an isolated worker so an infinite loop can be
- * killed with worker.terminate() from the main thread without freezing the UI. */
-importScripts('engine.js', 'levels.js');
+/* Runs student code in a worker so a runaway program can be stopped with
+ * worker.terminate() without freezing the page. The code is interpreted by
+ * interpreter.js (never turned into JavaScript), so it can only use the
+ * robot commands. */
+importScripts('engine.js', 'levels.js', 'interpreter.js');
 
 self.onmessage = function (e) {
-  const { code, levelId, lang } = e.data;
-  const level = LEVELS.find((l) => l.id === levelId);
-  const state = createRunState(level);
-  const limit = level.maxSteps || 400;
-  const api = createApi(state, limit, lang);
-
-  try {
-    const fn = new Function(
-      'moveForward',
-      'turnLeft',
-      'turnRight',
-      'isWallAhead',
-      'isItemHere',
-      'pickUp',
-      'itemsLeft',
-      code
-    );
-    fn(api.moveForward, api.turnLeft, api.turnRight, api.isWallAhead, api.isItemHere, api.pickUp, api.itemsLeft);
-    finalizeRun(state, lang);
-  } catch (err) {
-    if (state.status === 'running') {
-      state.status = 'error';
-      state.message = em(lang, 'programError', err && err.message ? err.message : String(err));
-    }
+  const d = e.data || {};
+  const lang = d.lang === 'en' ? 'en' : 'zh';
+  const level = LEVELS.find((l) => l.id === d.levelId);
+  if (typeof d.code !== 'string' || !level) {
+    postMessage({ kind: 'result', status: 'error', message: 'bad request', actionLog: [], steps: 0 });
+    return;
   }
-
-  postMessage({
-    kind: 'result',
-    status: state.status,
-    message: state.message,
-    actionLog: state.actionLog,
-    steps: state.steps,
-  });
+  postMessage({ kind: 'result', ...runProgram(d.code, level, lang) });
 };
